@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>دژبان // محاصره نهنگ‌ها — KAIROS-DEZHBAN</title>
+  <title>دژبان // دژ حاکمیتی سه‌بعدی — KAIROS-DEZHBAN</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <!-- Standalone Canonical Three.js r128 (CDN + local fallback) -->
@@ -25,7 +25,7 @@
       width: 100%;
       height: 100%;
       overflow: hidden;
-      background: #07090e;
+      background: #0a111e;
       font-family: "SF Mono", "Fira Code", monospace;
       color: #f8fafc;
     }
@@ -39,7 +39,7 @@
       outline: none;
     }
 
-    /* Minimalist Top Citadel HUD */
+    /* Glassmorphic Top Citadel HUD */
     .top-citadel-hud {
       position: absolute;
       top: 12px;
@@ -52,31 +52,33 @@
       z-index: 10;
     }
     .hud-card {
-      background: rgba(11, 14, 20, 0.85);
-      border: 1px solid #1e293b;
-      backdrop-filter: blur(8px);
-      padding: 6px 10px;
-      border-radius: 6px;
+      background: rgba(15, 23, 42, 0.75);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+      backdrop-filter: blur(12px);
+      padding: 8px 12px;
+      border-radius: 8px;
       display: flex;
       flex-direction: column;
-      gap: 2px;
+      gap: 3px;
       pointer-events: auto;
+      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
     }
     .hud-card.gold-vault {
       border-color: #00ffa3;
-      box-shadow: 0 0 10px rgba(0, 255, 163, 0.2);
+      box-shadow: 0 0 14px rgba(0, 255, 163, 0.25);
     }
     .hud-card .title {
       font-size: 9px;
       color: #94a3b8;
       letter-spacing: 0.5px;
+      font-weight: 700;
     }
     .hud-card .val {
-      font-size: 13px;
+      font-size: 14px;
       font-weight: 800;
       color: #f8fafc;
     }
-    .val.green { color: #00ffa3; }
+    .val.green { color: #00ffa3; text-shadow: 0 0 8px rgba(0, 255, 163, 0.4); }
 
     /* Bottom Tactical Command Deck */
     .bottom-command-deck {
@@ -90,11 +92,11 @@
       z-index: 10;
     }
     .game-btn {
-      background: rgba(18, 23, 33, 0.9);
-      border: 1px solid #334155;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.9);
       color: #f8fafc;
       padding: 10px 4px;
-      border-radius: 6px;
+      border-radius: 8px;
       font-family: inherit;
       font-size: 10px;
       font-weight: 800;
@@ -103,47 +105,51 @@
       flex-direction: column;
       align-items: center;
       gap: 3px;
-      backdrop-filter: blur(6px);
-      transition: transform 0.1s ease;
+      backdrop-filter: blur(10px);
+      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+      transition: transform 0.1s ease, background 0.2s ease;
     }
     .game-btn:active {
-      transform: scale(0.95);
+      transform: scale(0.94);
     }
     .btn-auto.active {
       border-color: #00ffa3;
       color: #00ffa3;
-      background: rgba(0, 255, 163, 0.15);
+      background: rgba(0, 255, 163, 0.2);
+      box-shadow: 0 0 12px rgba(0, 255, 163, 0.3);
     }
     .btn-scan {
       border-color: #ffb800;
       color: #ffb800;
-      background: rgba(255, 184, 0, 0.15);
+      background: rgba(255, 184, 0, 0.18);
     }
     .btn-panic {
       border-color: #ff3b30;
       color: #ff3b30;
-      background: rgba(255, 59, 48, 0.15);
+      background: rgba(255, 59, 48, 0.18);
     }
 
-    /* Target Crosshair & Squeeze Toast */
+    /* Trapped Squeeze Alert Banner */
     #squeezeNotice {
       position: absolute;
       top: 75px;
       left: 50%;
       transform: translateX(-50%);
-      background: rgba(255, 59, 48, 0.25);
+      background: rgba(255, 59, 48, 0.3);
       border: 1px solid #ff3b30;
-      padding: 6px 14px;
+      backdrop-filter: blur(8px);
+      padding: 6px 16px;
       border-radius: 20px;
       font-size: 10px;
       font-weight: 800;
       color: #ff3b30;
       display: none;
       z-index: 10;
+      box-shadow: 0 0 14px rgba(255, 59, 48, 0.4);
       animation: pulse 1s infinite;
     }
     @keyframes pulse {
-      0%, 100% { opacity: 0.8; }
+      0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(1.0); }
       50% { opacity: 1.0; transform: translateX(-50%) scale(1.04); }
     }
   </style>
@@ -151,7 +157,7 @@
 <body>
   <canvas id="gameCanvas"></canvas>
 
-  <!-- Minimalist Heads-Up Banner -->
+  <!-- Glassmorphic Top Citadel HUD -->
   <header class="top-citadel-hud">
     <div class="hud-card gold-vault">
       <span class="title">🏰 دژ مرکزی / VAULT</span>
@@ -195,8 +201,8 @@
       try {
         tg.ready();
         tg.expand();
-        if (tg.setHeaderColor) tg.setHeaderColor('#07090e');
-        if (tg.setBackgroundColor) tg.setBackgroundColor('#07090e');
+        if (tg.setHeaderColor) tg.setHeaderColor('#0a111e');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#0a111e');
       } catch (e) {}
     }
 
@@ -206,14 +212,14 @@
       }
     }
 
-    // Initialize 3D Engine & Siege Controller
+    // Initialize 3D World Engine & Siege Controller
     const canvas = document.getElementById('gameCanvas');
     const world = new DezhbanWorldEngine(canvas);
 
     const siege = new SiegeController(world, (entityData) => {
-      // Tap-to-defend raycast action
+      // Tap-to-defend on siege unit
       haptic('heavy');
-      world.triggerScreenShake(0.8);
+      world.triggerScreenShake(0.9);
       dispatchAction('manual_scan');
     });
 

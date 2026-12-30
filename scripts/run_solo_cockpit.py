@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-KAIROS-DEZHBAN v2.0.1-HOTFIX LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
+KAIROS-DEZHBAN v2.1.0-CITADEL-OVERHAUL LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
 Cloud-native entrypoint for Railway PaaS:
 1. Runs railway_preflight self-check.
 2. Initializes the unified Sovereign Live Runtime with Multi-RPC failover.
 3. Launches Hard Drawdown Sentinel ($70 floor) & Heartbeat Watchdog (>60s timeout).
-4. Launches Embedded 3D Citadel Siege (Dezhban-Arda) Game Server.
+4. Launches Overhauled 3D Procedural Citadel Siege Game Server.
 5. Launches MaironCode Cockpit Daemon & Automated Nightly Dossier Dispatcher with DB Teleport.
 """
 
@@ -55,7 +55,7 @@ async def supervised_task(coro_fn, name: str):
 
 async def main():
     print("\n" + "=" * 78)
-    print("   🏛️ KAIROS-DEZHBAN v2.0.1-HOTFIX // 3D CITADEL SIEGE SOVEREIGN RUNTIME")
+    print("   🏛️ KAIROS-DEZHBAN v2.1.0-CITADEL-OVERHAUL // 3D PROCEDURAL CITADEL RUNTIME")
     print("   ZERO-DEVOPS PaaS DEPLOYMENT | MULTI-RPC FAILOVER | IN-PLACE DASHBOARD")
     print("=" * 78)
 
