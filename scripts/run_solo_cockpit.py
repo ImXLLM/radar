@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-KAIROS-SOLO v1.3.0-IMPENETRABLE LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
+KAIROS-DEZHBAN v2.0.0-DEZHBAN LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
 Cloud-native entrypoint for Railway PaaS:
 1. Runs railway_preflight self-check.
 2. Initializes the unified Sovereign Live Runtime with Multi-RPC failover.
 3. Launches Hard Drawdown Sentinel ($70 floor) & Heartbeat Watchdog (>60s timeout).
-4. Launches Embedded Telegram Mini App (TMA) Web Server (Deduplicated Single-Instance).
+4. Launches Embedded 3D Citadel Siege (Dezhban-Arda) Game Server.
 5. Launches MaironCode Cockpit Daemon & Automated Nightly Dossier Dispatcher with DB Teleport.
 """
 
@@ -55,7 +55,7 @@ async def supervised_task(coro_fn, name: str):
 
 async def main():
     print("\n" + "=" * 78)
-    print("   🏛️ KAIROS-SOLO v1.3.0-IMPENETRABLE // RAILWAY CLOUD-NATIVE SOVEREIGN COCKPIT")
+    print("   🏛️ KAIROS-DEZHBAN v2.0.0-DEZHBAN // 3D CITADEL SIEGE SOVEREIGN RUNTIME")
     print("   ZERO-DEVOPS PaaS DEPLOYMENT | MULTI-RPC FAILOVER | IN-PLACE DASHBOARD")
     print("=" * 78)
 

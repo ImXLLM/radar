@@ -1,146 +1,283 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>KAIROS // SOVEREIGN RADAR HUD</title>
+  <title>دژبان // محاصره نهنگ‌ها — KAIROS-DEZHBAN</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <link rel="stylesheet" href="/static/style.css">
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      -webkit-tap-highlight-color: transparent;
+      user-select: none;
+    }
+    body, html {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #07090e;
+      font-family: "SF Mono", "Fira Code", monospace;
+      color: #f8fafc;
+    }
+    #gameCanvas {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+      touch-action: none;
+      outline: none;
+    }
+
+    /* Minimalist Top Citadel HUD */
+    .top-citadel-hud {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      right: 12px;
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .hud-card {
+      background: rgba(11, 14, 20, 0.85);
+      border: 1px solid #1e293b;
+      backdrop-filter: blur(8px);
+      padding: 6px 10px;
+      border-radius: 6px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      pointer-events: auto;
+    }
+    .hud-card.gold-vault {
+      border-color: #00ffa3;
+      box-shadow: 0 0 10px rgba(0, 255, 163, 0.2);
+    }
+    .hud-card .title {
+      font-size: 9px;
+      color: #94a3b8;
+      letter-spacing: 0.5px;
+    }
+    .hud-card .val {
+      font-size: 13px;
+      font-weight: 800;
+      color: #f8fafc;
+    }
+    .val.green { color: #00ffa3; }
+
+    /* Bottom Tactical Command Deck */
+    .bottom-command-deck {
+      position: absolute;
+      bottom: 14px;
+      left: 12px;
+      right: 12px;
+      display: grid;
+      grid-template-columns: 1.2fr 1fr 1fr;
+      gap: 8px;
+      z-index: 10;
+    }
+    .game-btn {
+      background: rgba(18, 23, 33, 0.9);
+      border: 1px solid #334155;
+      color: #f8fafc;
+      padding: 10px 4px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 10px;
+      font-weight: 800;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 3px;
+      backdrop-filter: blur(6px);
+      transition: transform 0.1s ease;
+    }
+    .game-btn:active {
+      transform: scale(0.95);
+    }
+    .btn-auto.active {
+      border-color: #00ffa3;
+      color: #00ffa3;
+      background: rgba(0, 255, 163, 0.15);
+    }
+    .btn-scan {
+      border-color: #ffb800;
+      color: #ffb800;
+      background: rgba(255, 184, 0, 0.15);
+    }
+    .btn-panic {
+      border-color: #ff3b30;
+      color: #ff3b30;
+      background: rgba(255, 59, 48, 0.15);
+    }
+
+    /* Target Crosshair & Squeeze Toast */
+    #squeezeNotice {
+      position: absolute;
+      top: 75px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: rgba(255, 59, 48, 0.25);
+      border: 1px solid #ff3b30;
+      padding: 6px 14px;
+      border-radius: 20px;
+      font-size: 10px;
+      font-weight: 800;
+      color: #ff3b30;
+      display: none;
+      z-index: 10;
+      animation: pulse 1s infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { opacity: 0.8; }
+      50% { opacity: 1.0; transform: translateX(-50%) scale(1.04); }
+    }
+  </style>
 </head>
-<body class="obsidian-hud">
-  <div class="hud-container">
-    <!-- Top Header Ribbon -->
-    <header class="hud-header">
-      <div class="brand-zone">
-        <span class="hud-glitch">🏛️ KAIROS-SOLO</span>
-        <span class="hud-sub">TACTICAL HUD // v1.2.0</span>
-      </div>
-      <div class="status-badge-zone">
-        <span id="syncIndicator" class="badge-pulse live">● LIVE SYNC</span>
-        <span id="modeBadge" class="badge-mode">AUTOPILOT: OFF</span>
-      </div>
-    </header>
+<body>
+  <canvas id="gameCanvas"></canvas>
 
-    <!-- Primary Metric Ribbon -->
-    <section class="metric-ribbon">
-      <div class="metric-card">
-        <span class="metric-label">BALANCE (USD)</span>
-        <span id="walletBalance" class="metric-value">$100.00</span>
-      </div>
-      <div class="metric-card highlight">
-        <span class="metric-label">EQUITY (USD)</span>
-        <span id="accountEquity" class="metric-value">$100.55</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">ACTIVE PNL</span>
-        <span id="activePnl" class="metric-value pnl-pos">+$0.55</span>
-      </div>
-      <div class="metric-card">
-        <span class="metric-label">MARGIN (USED / FREE)</span>
-        <span id="marginRatio" class="metric-value">$10.00 / $90.55</span>
-      </div>
-    </section>
-
-    <!-- Margin Utilization Bar -->
-    <div class="utilization-wrapper">
-      <div class="utilization-label">
-        <span>MARGIN USAGE</span>
-        <span id="utilizationPct">10.0%</span>
-      </div>
-      <div class="utilization-track">
-        <div id="utilizationFill" class="utilization-fill" style="width: 10%;"></div>
-      </div>
+  <!-- Minimalist Heads-Up Banner -->
+  <header class="top-citadel-hud">
+    <div class="hud-card gold-vault">
+      <span class="title">🏰 دژ مرکزی / VAULT</span>
+      <span id="vaultBalance" class="val green">$100.00</span>
     </div>
+    <div class="hud-card">
+      <span class="title">🛡️ سلامت بارو / FREE MARGIN</span>
+      <span id="freeMargin" class="val">$100.00</span>
+    </div>
+    <div class="hud-card">
+      <span class="title">⚔️ محاصره فعال / ACTIVE</span>
+      <span id="openSieges" class="val">0</span>
+    </div>
+  </header>
 
-    <!-- Tactical Risk & Leverage Controls -->
-    <section class="risk-controls-section">
-      <div class="section-title">
-        <span>TACTICAL RISK CONTROL</span>
-        <span id="activeRiskBadge" class="badge-tag">$10 / 20x</span>
-      </div>
-      <div class="control-row">
-        <span class="control-label">MARGIN:</span>
-        <div class="pills-group" id="marginPills">
-          <button class="pill-btn" data-margin="2">$2</button>
-          <button class="pill-btn" data-margin="5">$5</button>
-          <button class="pill-btn active" data-margin="10">$10</button>
-          <button class="pill-btn" data-margin="15">$15</button>
-          <button class="pill-btn" data-margin="25">$25</button>
-        </div>
-      </div>
-      <div class="control-row" style="margin-top: 6px;">
-        <span class="control-label">LEVERAGE:</span>
-        <div class="pills-group" id="leveragePills">
-          <button class="pill-btn" data-lev="5">5x</button>
-          <button class="pill-btn" data-lev="10">10x</button>
-          <button class="pill-btn active" data-lev="20">20x</button>
-          <button class="pill-btn" data-lev="50">50x</button>
-        </div>
-      </div>
-    </section>
+  <div id="squeezeNotice">🚨 TRAPPED WHALE SQUEEZE DETECTED // FADE ENGAGED</div>
 
-    <!-- Mark-to-Market Equity Canvas Chart -->
-    <section class="chart-section">
-      <div class="section-title">
-        <span>MARK-TO-MARKET TRAJECTORY</span>
-        <span id="clockSync" class="terminal-clock">00:00:00 UTC</span>
-      </div>
-      <div class="canvas-container">
-        <canvas id="equityChart" width="380" height="120"></canvas>
-      </div>
-    </section>
+  <!-- Bottom Tactical Command Deck -->
+  <footer class="bottom-command-deck">
+    <button id="btnAuto" class="game-btn btn-auto">
+      <span>🤖</span>
+      <span id="txtAuto">دفاع خودکار: خاموش</span>
+    </button>
+    <button id="btnScan" class="game-btn btn-scan">
+      <span>🏹</span>
+      <span>شلیک منجنیق</span>
+    </button>
+    <button id="btnPanic" class="game-btn btn-panic">
+      <span>🛑</span>
+      <span>کشیدن پل معلق</span>
+    </button>
+  </footer>
 
-    <!-- Live Footprint Radar Stream -->
-    <section class="radar-section">
-      <div class="section-title">
-        <span>ACTIVE HUNT RADAR // SIGNALS</span>
-        <span class="badge-tag">L1 + ORACLE</span>
-      </div>
-      <div id="radarStream" class="radar-stream">
-        <div class="radar-card alert">
-          <div class="card-header">
-            <span class="asset-tag">BTC/USD</span>
-            <span class="whale-badge">Hyperliquid 50x</span>
-            <span class="urgency-tag">TRAPPED (1.8%)</span>
-          </div>
-          <div class="card-body">
-            <div class="stat-line">Whale Position: <b>LONG $1.2M</b></div>
-            <div class="stat-line highlight-fade">⚡ Counter-Action: <b>AUTO-FADE SHORT 20x</b></div>
-          </div>
-        </div>
+  <script type="module">
+    import { DezhbanWorldEngine } from '/static/dezhban_engine.js';
+    import { SiegeController } from '/static/siege_controller.js';
 
-        <div class="radar-card oracle">
-          <div class="card-header">
-            <span class="asset-tag">XAU/USD</span>
-            <span class="oracle-badge">Arbitrum Latency</span>
-            <span class="profit-tag">+$0.40 SPREAD</span>
-          </div>
-          <div class="card-body">
-            <div class="stat-line">L1 vs Oracle Lag: <b>1,240 ms</b></div>
-            <div class="stat-line highlight-green">🎯 Action: <b>FRONT-RUN ARBITRAGE FILLED</b></div>
-          </div>
-        </div>
-      </div>
-    </section>
+    // Telegram WebApp Setup
+    const tg = window.Telegram ? window.Telegram.WebApp : null;
+    if (tg) {
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor('#07090e');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#07090e');
+      } catch (e) {}
+    }
 
-    <!-- Bottom Tactical Control Deck -->
-    <footer class="tactical-deck">
-      <button id="btnAutopilot" class="hud-btn btn-auto">
-        <span class="btn-icon">🤖</span>
-        <span id="btnAutoText">TOGGLE AUTOPILOT</span>
-      </button>
-      <button id="btnForceScan" class="hud-btn btn-scan">
-        <span class="btn-icon">⚡</span>
-        <span>FORCE SCAN</span>
-      </button>
-      <button id="btnEmergencyLiq" class="hud-btn btn-panic">
-        <span class="btn-icon">🛑</span>
-        <span>PANIC LIQUIDATE</span>
-      </button>
-    </footer>
-  </div>
+    function haptic(style = 'heavy') {
+      if (tg && tg.HapticFeedback) {
+        try { tg.HapticFeedback.impactOccurred(style); } catch (e) {}
+      }
+    }
 
-  <script src="/static/app.js"></script>
+    // Initialize 3D Engine & Siege Controller
+    const canvas = document.getElementById('gameCanvas');
+    const world = new DezhbanWorldEngine(canvas);
+
+    const siege = new SiegeController(world, (entityData) => {
+      // Tap-to-defend raycast action
+      haptic('heavy');
+      world.triggerScreenShake(0.8);
+      dispatchAction('manual_scan');
+    });
+
+    // DOM Elements
+    const elVault = document.getElementById('vaultBalance');
+    const elMargin = document.getElementById('freeMargin');
+    const elSieges = document.getElementById('openSieges');
+    const elBtnAuto = document.getElementById('btnAuto');
+    const elTxtAuto = document.getElementById('txtAuto');
+    const elNotice = document.getElementById('squeezeNotice');
+
+    async function fetchTelemetry() {
+      try {
+        const res = await fetch('/api/v1/hud/state');
+        if (!res.ok) return;
+        const data = await res.json();
+
+        if (elVault) elVault.innerText = `$${data.wallet_balance.toFixed(2)}`;
+        if (elMargin) elMargin.innerText = `$${data.free_margin.toFixed(2)}`;
+        if (elSieges) elSieges.innerText = (data.active_positions || []).length;
+
+        if (elBtnAuto && elTxtAuto) {
+          if (data.autopilot) {
+            elBtnAuto.classList.add('active');
+            elTxtAuto.innerText = 'دفاع خودکار: روشن';
+          } else {
+            elBtnAuto.classList.remove('active');
+            elTxtAuto.innerText = 'دفاع خودکار: خاموش';
+          }
+        }
+
+        siege.syncMarketTelemetry(data);
+
+        // Check trapped whales
+        const hasTrapped = (data.recent_whale_prints || []).some((p) => (p.buffer || 10) <= 2.0);
+        if (elNotice) elNotice.style.display = hasTrapped ? 'block' : 'none';
+      } catch (e) {}
+    }
+
+    async function dispatchAction(act) {
+      haptic('heavy');
+      const initData = tg && tg.initData ? tg.initData : '';
+      try {
+        await fetch('/api/v1/hud/action', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
+          body: JSON.stringify({ action: act }),
+        });
+        fetchTelemetry();
+      } catch (e) {}
+    }
+
+    document.getElementById('btnAuto')?.addEventListener('click', () => dispatchAction('toggle_autopilot'));
+    document.getElementById('btnScan')?.addEventListener('click', () => dispatchAction('manual_scan'));
+    document.getElementById('btnPanic')?.addEventListener('click', () => dispatchAction('emergency_close'));
+
+    // 60 FPS Game Loop
+    let lastTime = 0;
+    function gameLoop(time) {
+      const dt = Math.min((time - lastTime) / 1000, 0.1);
+      lastTime = time;
+
+      siege.update(dt);
+      world.render(time * 0.001);
+
+      requestAnimationFrame(gameLoop);
+    }
+    requestAnimationFrame(gameLoop);
+
+    fetchTelemetry();
+    setInterval(fetchTelemetry, 2000);
+  </script>
 </body>
 </html>

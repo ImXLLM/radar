@@ -113,7 +113,7 @@ class CockpitBotDaemon:
         reply_markup = {
             "inline_keyboard": [
                 [
-                    {"text": "🌐 باز کردن مینی‌اپ داشبورد / OPEN HUD", "web_app": {"url": webapp_url}},
+                    {"text": "🏰 ورود به میدان نبرد دژبان / ENTER CITADEL", "web_app": {"url": webapp_url}},
                 ],
                 [
                     {"text": auto_btn_label, "callback_data": "cp_toggle_auto"},
@@ -240,18 +240,18 @@ class CockpitBotDaemon:
         if text.startswith("/start") or text.startswith("/cockpit"):
             # Reset master card to spawn fresh pinned dashboard
             self.master_card_msg_id = None
-        elif text.startswith("/app") or text.startswith("/hud"):
+        elif text.startswith("/app") or text.startswith("/hud") or text.startswith("/game"):
             railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
             webapp_url = os.getenv("WEBAPP_URL", "").strip() or (f"https://{railway_domain}/app" if railway_domain else "http://localhost:8080/app")
             reply_markup = {
                 "inline_keyboard": [
-                    [{"text": "🌐 ورود به کاکپیت مینی‌اپ KAIROS HUD", "web_app": {"url": webapp_url}}]
+                    [{"text": "🏰 ورود به میدان نبرد دژبان / ENTER DEZHBAN BATTLEFIELD", "web_app": {"url": webapp_url}}]
                 ]
             }
             url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
             payload = {
                 "chat_id": chat_id,
-                "text": "🏛️ <b>KAIROS-SOLO // TELEGRAM MINI APP (TMA) HUD</b>\nلمس دکمه زیر برای باز کردن کاکپیت زنده و گرافیکی:",
+                "text": "🏰 <b>KAIROS-DEZHBAN // THE SIEGE OF WHALES (دژبان: محاصره نهنگ‌ها)</b>\nلمس دکمه زیر برای ورود به میدان نبرد ۳بعدی و دفاع از دژ:",
                 "parse_mode": "HTML",
                 "reply_markup": reply_markup,
             }

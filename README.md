@@ -1,4 +1,4 @@
-# 🏛️ KAIROS-SOLO // Sovereign Commander Live Cockpit (`v1.3.0-IMPENETRABLE`)
+# 🏛️ KAIROS-DEZHBAN // Sovereign 3D Citadel Siege (`v2.0.0-DEZHBAN`)
 
 [![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https%3A%2F%2Fgithub.com%2FImXLLM%2Fradar)
 

@@ -20,7 +20,7 @@ def test_mini_app_server_boot_and_routes(tmp_path):
                 async with session.get("http://127.0.0.1:18080/") as resp:
                     assert resp.status == 200
                     body = await resp.text()
-                    assert "KAIROS // SOVEREIGN RADAR HUD" in body
+                    assert "KAIROS-DEZHBAN" in body
                     assert "telegram-web-app.js" in body
 
                 # Test GET /app
@@ -96,7 +96,7 @@ def test_mini_app_commander_auth_guard():
 
 
 def test_mini_app_static_asset_delivery():
-    """Test 4: Verify static asset delivery (style.css and app.js)."""
+    """Test 4: Verify static asset delivery (dezhban_engine.js and three.min.js)."""
     runtime = SoloLiveRuntime()
     server = TmaWebServer(runtime=runtime, commander_chat_id="987654321", host="127.0.0.1", port=18083)
 
@@ -105,19 +105,16 @@ def test_mini_app_static_asset_delivery():
         await asyncio.sleep(0.1)
         try:
             async with aiohttp.ClientSession() as session:
-                # GET /static/style.css
-                async with session.get("http://127.0.0.1:18083/static/style.css") as resp:
-                    assert resp.status == 200
-                    assert resp.headers.get("Content-Type") == "text/css"
-                    css = await resp.text()
-                    assert "--bg-obsidian" in css
-
-                # GET /static/app.js
-                async with session.get("http://127.0.0.1:18083/static/app.js") as resp:
+                # GET /static/dezhban_engine.js
+                async with session.get("http://127.0.0.1:18083/static/dezhban_engine.js") as resp:
                     assert resp.status == 200
                     assert resp.headers.get("Content-Type") == "application/javascript"
                     js = await resp.text()
-                    assert "Telegram.WebApp" in js
+                    assert "DezhbanWorldEngine" in js
+
+                # GET /static/three.min.js
+                async with session.get("http://127.0.0.1:18083/static/three.min.js") as resp:
+                    assert resp.status == 200
         finally:
             await server.stop()
             task.cancel()
