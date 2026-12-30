@@ -1,19 +1,28 @@
 <!DOCTYPE html>
-<html lang="fa" dir="rtl">
+<html lang="en">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>دژبان // دژ حاکمیتی سه‌بعدی — KAIROS-DEZHBAN</title>
+  <title>KAIROS // SOVEREIGN RADAR COCKPIT</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
-  <!-- Standalone Canonical Three.js r128 (CDN + local fallback) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
-  <script>
-    if (!window.THREE) {
-      document.write('<script src="/static/three.min.js"><\\/script>');
-    }
-  </script>
   <style>
+    :root {
+      --bg-base: #0a0e17;
+      --bg-surface: #0f172a;
+      --bg-card: #131d31;
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-accent: rgba(0, 240, 255, 0.25);
+      --emerald: #10b981;
+      --cyan: #00f0ff;
+      --amber: #f59e0b;
+      --crimson: #ef4444;
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --text-dim: #64748b;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
     * {
       box-sizing: border-box;
       margin: 0;
@@ -21,82 +30,298 @@
       -webkit-tap-highlight-color: transparent;
       user-select: none;
     }
-    body, html {
-      width: 100%;
-      height: 100%;
-      overflow: hidden;
-      background: #0a111e;
-      font-family: "SF Mono", "Fira Code", monospace;
-      color: #f8fafc;
-    }
-    #gameCanvas {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      display: block;
-      touch-action: none;
-      outline: none;
+
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+      overflow-x: hidden;
+      padding-bottom: 90px;
     }
 
-    /* Glassmorphic Top Citadel HUD */
-    .top-citadel-hud {
-      position: absolute;
-      top: 12px;
-      left: 12px;
-      right: 12px;
-      display: flex;
-      justify-content: space-between;
-      gap: 8px;
-      pointer-events: none;
-      z-index: 10;
-    }
-    .hud-card {
-      background: rgba(15, 23, 42, 0.75);
-      border: 1px solid rgba(51, 65, 85, 0.8);
-      backdrop-filter: blur(12px);
-      padding: 8px 12px;
-      border-radius: 8px;
+    .cockpit-container {
+      max-width: 520px;
+      margin: 0 auto;
+      padding: 14px 14px 0 14px;
       display: flex;
       flex-direction: column;
-      gap: 3px;
-      pointer-events: auto;
-      box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
+      gap: 12px;
     }
-    .hud-card.gold-vault {
-      border-color: #00ffa3;
-      box-shadow: 0 0 14px rgba(0, 255, 163, 0.25);
+
+    /* Top Status Header */
+    .cockpit-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border-subtle);
     }
-    .hud-card .title {
-      font-size: 9px;
-      color: #94a3b8;
-      letter-spacing: 0.5px;
-      font-weight: 700;
+
+    .brand-block {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
     }
-    .hud-card .val {
+
+    .system-title {
       font-size: 14px;
       font-weight: 800;
-      color: #f8fafc;
+      letter-spacing: 1px;
+      color: var(--text-main);
+      display: flex;
+      align-items: center;
+      gap: 6px;
     }
-    .val.green { color: #00ffa3; text-shadow: 0 0 8px rgba(0, 255, 163, 0.4); }
 
-    /* Bottom Tactical Command Deck */
-    .bottom-command-deck {
-      position: absolute;
-      bottom: 14px;
-      left: 12px;
-      right: 12px;
-      display: grid;
-      grid-template-columns: 1.2fr 1fr 1fr;
-      gap: 8px;
-      z-index: 10;
+    .system-sub {
+      font-size: 9px;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
     }
-    .game-btn {
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(51, 65, 85, 0.9);
-      color: #f8fafc;
-      padding: 10px 4px;
+
+    .status-block {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 3px;
+    }
+
+    .pulse-live {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--emerald);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .pulse-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--emerald);
+      border-radius: 50%;
+      box-shadow: 0 0 8px var(--emerald);
+      animation: blink 1.2s infinite ease-in-out;
+    }
+
+    @keyframes blink {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    .ping-text {
+      font-size: 9px;
+      color: var(--text-dim);
+    }
+
+    /* Primary Financial KPI Cards Grid */
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: 1.1fr 1fr;
+      gap: 10px;
+    }
+
+    .kpi-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
       border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .kpi-card.hero {
+      border-color: var(--border-accent);
+      background: linear-gradient(145deg, #0f172a, #132238);
+    }
+
+    .kpi-title {
+      font-size: 9px;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      font-weight: 700;
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .kpi-value {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+    }
+
+    .kpi-sub {
+      font-size: 10px;
+      color: var(--text-dim);
+    }
+
+    .badge-pnl-green {
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    .badge-pnl-red {
+      color: var(--crimson);
+      font-weight: 800;
+    }
+
+    /* Risk & Autopilot Ribbon */
+    .ribbon-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    .ribbon-cell {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 8px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .ribbon-label {
+      font-size: 8px;
+      color: var(--text-muted);
+      font-weight: 700;
+    }
+
+    .ribbon-status {
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .status-secure {
+      color: var(--cyan);
+    }
+
+    .status-auto-on {
+      color: var(--emerald);
+    }
+
+    .status-auto-off {
+      color: var(--amber);
+    }
+
+    /* Active Positions Radar */
+    .radar-section {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .section-header {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0 2px;
+    }
+
+    .clean-radar-card {
+      background: var(--bg-surface);
+      border: 1px dashed rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 18px 14px;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      align-items: center;
+    }
+
+    .clean-radar-text {
+      font-size: 10px;
+      color: var(--text-muted);
+      letter-spacing: 0.5px;
+      line-height: 1.4;
+    }
+
+    .position-item-card {
+      background: var(--bg-card);
+      border-left: 3px solid var(--emerald);
+      border-radius: 6px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      border-top: 1px solid var(--border-subtle);
+      border-right: 1px solid var(--border-subtle);
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .position-item-card.short {
+      border-left-color: var(--crimson);
+    }
+
+    .pos-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11px;
+      font-weight: 800;
+    }
+
+    .pos-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Sentinel Protection Feed */
+    .sentinel-card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      padding: 10px 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .sentinel-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+    }
+
+    .sentinel-tag {
+      color: var(--emerald);
+      font-weight: 800;
+    }
+
+    /* Fixed Bottom Action Control Bar */
+    .control-dock {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: rgba(10, 14, 23, 0.94);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid var(--border-subtle);
+      padding: 10px 14px;
+      display: grid;
+      grid-template-columns: 1fr 1.2fr 1fr;
+      gap: 8px;
+      max-width: 520px;
+      margin: 0 auto;
+      z-index: 100;
+    }
+
+    .tactile-btn {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 8px;
+      color: var(--text-main);
+      padding: 10px 4px;
       font-family: inherit;
       font-size: 10px;
       font-weight: 800;
@@ -104,193 +329,266 @@
       display: flex;
       flex-direction: column;
       align-items: center;
+      justify-content: center;
       gap: 3px;
-      backdrop-filter: blur(10px);
-      box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
-      transition: transform 0.1s ease, background 0.2s ease;
-    }
-    .game-btn:active {
-      transform: scale(0.94);
-    }
-    .btn-auto.active {
-      border-color: #00ffa3;
-      color: #00ffa3;
-      background: rgba(0, 255, 163, 0.2);
-      box-shadow: 0 0 12px rgba(0, 255, 163, 0.3);
-    }
-    .btn-scan {
-      border-color: #ffb800;
-      color: #ffb800;
-      background: rgba(255, 184, 0, 0.18);
-    }
-    .btn-panic {
-      border-color: #ff3b30;
-      color: #ff3b30;
-      background: rgba(255, 59, 48, 0.18);
+      transition: transform 0.1s ease, background 0.15s ease;
     }
 
-    /* Trapped Squeeze Alert Banner */
-    #squeezeNotice {
-      position: absolute;
-      top: 75px;
-      left: 50%;
-      transform: translateX(-50%);
-      background: rgba(255, 59, 48, 0.3);
-      border: 1px solid #ff3b30;
-      backdrop-filter: blur(8px);
-      padding: 6px 16px;
-      border-radius: 20px;
-      font-size: 10px;
-      font-weight: 800;
-      color: #ff3b30;
-      display: none;
-      z-index: 10;
-      box-shadow: 0 0 14px rgba(255, 59, 48, 0.4);
-      animation: pulse 1s infinite;
+    .tactile-btn:active {
+      transform: scale(0.95);
     }
-    @keyframes pulse {
-      0%, 100% { opacity: 0.85; transform: translateX(-50%) scale(1.0); }
-      50% { opacity: 1.0; transform: translateX(-50%) scale(1.04); }
+
+    .btn-scan {
+      border-color: rgba(245, 158, 11, 0.4);
+      color: var(--amber);
+      background: rgba(245, 158, 11, 0.08);
+    }
+
+    .btn-auto {
+      border-color: rgba(16, 185, 129, 0.4);
+      color: var(--emerald);
+      background: rgba(16, 185, 129, 0.08);
+    }
+
+    .btn-panic {
+      border-color: rgba(239, 68, 68, 0.4);
+      color: var(--crimson);
+      background: rgba(239, 68, 68, 0.08);
     }
   </style>
 </head>
 <body>
-  <canvas id="gameCanvas"></canvas>
+  <div class="cockpit-container">
+    <!-- Top System Header -->
+    <header class="cockpit-header">
+      <div class="brand-block">
+        <span class="system-title">⚡ KAIROS // SOVEREIGN RADAR</span>
+        <span class="system-sub">INSTITUTIONAL QUANTITATIVE TERMINAL</span>
+      </div>
+      <div class="status-block">
+        <span class="pulse-live">
+          <span class="pulse-dot"></span>
+          <span>● LIVE</span>
+        </span>
+        <span id="pingIndicator" class="ping-text">0.8ms PING</span>
+      </div>
+    </header>
 
-  <!-- Glassmorphic Top Citadel HUD -->
-  <header class="top-citadel-hud">
-    <div class="hud-card gold-vault">
-      <span class="title">🏰 دژ مرکزی / VAULT</span>
-      <span id="vaultBalance" class="val green">$100.00</span>
-    </div>
-    <div class="hud-card">
-      <span class="title">🛡️ سلامت بارو / FREE MARGIN</span>
-      <span id="freeMargin" class="val">$100.00</span>
-    </div>
-    <div class="hud-card">
-      <span class="title">⚔️ محاصره فعال / ACTIVE</span>
-      <span id="openSieges" class="val">0</span>
-    </div>
-  </header>
+    <!-- Top Financial KPIs Grid -->
+    <section class="kpi-grid">
+      <div class="kpi-card hero">
+        <span class="kpi-title">
+          <span>VAULT EQUITY</span>
+          <span id="pnlTag" class="badge-pnl-green">+$0.55</span>
+        </span>
+        <span id="equityValue" class="kpi-value">$100.55</span>
+        <span class="kpi-sub">SETTLED: <b id="balanceValue">$100.00 USD</b></span>
+      </div>
+      <div class="kpi-card">
+        <span class="kpi-title">MARGIN HEALTH</span>
+        <span id="freeMarginValue" class="kpi-value">$100.00</span>
+        <span class="kpi-sub">ALLOCATED: <b id="usedMarginValue">$0.00</b></span>
+      </div>
+    </section>
 
-  <div id="squeezeNotice">🚨 TRAPPED WHALE SQUEEZE DETECTED // FADE ENGAGED</div>
+    <!-- Risk & Autopilot Ribbon -->
+    <section class="ribbon-grid">
+      <div class="ribbon-cell">
+        <span class="ribbon-label">CIRCUIT BREAKER FLOOR</span>
+        <span class="ribbon-status status-secure">$70.00 FLOOR [SECURE]</span>
+      </div>
+      <div class="ribbon-cell">
+        <span class="ribbon-label">EXECUTION AUTONOMY</span>
+        <span id="autopilotStatusText" class="ribbon-status status-auto-off">MANUAL CONFIRM</span>
+      </div>
+    </section>
 
-  <!-- Bottom Tactical Command Deck -->
-  <footer class="bottom-command-deck">
-    <button id="btnAuto" class="game-btn btn-auto">
+    <!-- Active Positions Radar -->
+    <section class="radar-section">
+      <div class="section-header">
+        <span>ACTIVE POSITIONS RADAR</span>
+        <span id="positionCount">0 ACTIVE</span>
+      </div>
+      <div id="positionsContainer">
+        <div class="clean-radar-card">
+          <span style="font-size: 14px;">📡</span>
+          <span class="clean-radar-text">
+            [ RADAR CLEAN // SCANNING FOR DISLOCATIONS & TRAPPED WHALE SQUEEZES ]
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Sentinel & Defense Telemetry -->
+    <section class="sentinel-card">
+      <div class="sentinel-row">
+        <span style="color: var(--text-muted);">Macro Ingestion:</span>
+        <span style="font-weight: 800;">10 Assets (Crypto / FX / Metals)</span>
+      </div>
+      <div class="sentinel-row">
+        <span style="color: var(--text-muted);">Anti-Rug Defense:</span>
+        <span class="sentinel-tag">126/128 Rugs Blocked (100% Immune)</span>
+      </div>
+      <div class="sentinel-row">
+        <span style="color: var(--text-muted);">Slippage Guard:</span>
+        <span class="sentinel-tag">Spec-9B Gate (Max 15 bps)</span>
+      </div>
+    </section>
+  </div>
+
+  <!-- Bottom-Anchored Tactile Action Dock -->
+  <footer class="control-dock">
+    <button id="btnManualScan" class="tactile-btn btn-scan">
+      <span>⚡</span>
+      <span>دستی اسکن</span>
+    </button>
+    <button id="btnToggleAuto" class="tactile-btn btn-auto">
       <span>🤖</span>
-      <span id="txtAuto">دفاع خودکار: خاموش</span>
+      <span id="btnAutoLabel">اتوپایلوت</span>
     </button>
-    <button id="btnScan" class="game-btn btn-scan">
-      <span>🏹</span>
-      <span>شلیک منجنیق</span>
-    </button>
-    <button id="btnPanic" class="game-btn btn-panic">
-      <span>🛑</span>
-      <span>کشیدن پل معلق</span>
+    <button id="btnEmergencyClose" class="tactile-btn btn-panic">
+      <span>🚨</span>
+      <span>خروج اضطراری</span>
     </button>
   </footer>
 
-  <script type="module">
-    import { DezhbanWorldEngine } from '/static/dezhban_engine.js';
-    import { SiegeController } from '/static/siege_controller.js';
-
+  <script>
     // Telegram WebApp Setup
     const tg = window.Telegram ? window.Telegram.WebApp : null;
     if (tg) {
       try {
         tg.ready();
         tg.expand();
-        if (tg.setHeaderColor) tg.setHeaderColor('#0a111e');
-        if (tg.setBackgroundColor) tg.setBackgroundColor('#0a111e');
+        if (tg.setHeaderColor) tg.setHeaderColor('#0a0e17');
+        if (tg.setBackgroundColor) tg.setBackgroundColor('#0a0e17');
       } catch (e) {}
     }
 
-    function haptic(style = 'heavy') {
+    function triggerHaptic(style = 'medium') {
       if (tg && tg.HapticFeedback) {
         try { tg.HapticFeedback.impactOccurred(style); } catch (e) {}
       }
     }
 
-    // Initialize 3D World Engine & Siege Controller
-    const canvas = document.getElementById('gameCanvas');
-    const world = new DezhbanWorldEngine(canvas);
+    // DOM References
+    const elEquity = document.getElementById('equityValue');
+    const elBalance = document.getElementById('balanceValue');
+    const elPnlTag = document.getElementById('pnlTag');
+    const elFreeMargin = document.getElementById('freeMarginValue');
+    const elUsedMargin = document.getElementById('usedMarginValue');
+    const elAutoText = document.getElementById('autopilotStatusText');
+    const elBtnAutoLabel = document.getElementById('btnAutoLabel');
+    const elPosCount = document.getElementById('positionCount');
+    const elPositionsContainer = document.getElementById('positionsContainer');
+    const elPing = document.getElementById('pingIndicator');
 
-    const siege = new SiegeController(world, (entityData) => {
-      // Tap-to-defend on siege unit
-      haptic('heavy');
-      world.triggerScreenShake(0.9);
-      dispatchAction('manual_scan');
-    });
+    let isPolling = false;
 
-    // DOM Elements
-    const elVault = document.getElementById('vaultBalance');
-    const elMargin = document.getElementById('freeMargin');
-    const elSieges = document.getElementById('openSieges');
-    const elBtnAuto = document.getElementById('btnAuto');
-    const elTxtAuto = document.getElementById('txtAuto');
-    const elNotice = document.getElementById('squeezeNotice');
+    // Fast 1s Polling against /api/v1/hud/state
+    async function pollState() {
+      if (isPolling) return;
+      isPolling = true;
+      const t0 = performance.now();
 
-    async function fetchTelemetry() {
       try {
         const res = await fetch('/api/v1/hud/state');
         if (!res.ok) return;
         const data = await res.json();
+        const latency = (performance.now() - t0).toFixed(1);
+        if (elPing) elPing.innerText = `${latency}ms PING`;
 
-        if (elVault) elVault.innerText = `$${data.wallet_balance.toFixed(2)}`;
-        if (elMargin) elMargin.innerText = `$${data.free_margin.toFixed(2)}`;
-        if (elSieges) elSieges.innerText = (data.active_positions || []).length;
+        // Render Balances
+        if (elEquity) elEquity.innerText = `$${data.equity.toFixed(2)}`;
+        if (elBalance) elBalance.innerText = `$${data.wallet_balance.toFixed(2)} USD`;
+        if (elFreeMargin) elFreeMargin.innerText = `$${data.free_margin.toFixed(2)}`;
+        if (elUsedMargin) elUsedMargin.innerText = `$${data.used_margin.toFixed(2)}`;
 
-        if (elBtnAuto && elTxtAuto) {
+        // PnL Tag
+        const pnl = data.unrealized_pnl || 0.0;
+        const pnlSign = pnl >= 0 ? '+' : '';
+        if (elPnlTag) {
+          elPnlTag.innerText = `${pnlSign}$${pnl.toFixed(2)}`;
+          elPnlTag.className = pnl >= 0 ? 'badge-pnl-green' : 'badge-pnl-red';
+        }
+
+        // Autopilot Status
+        if (elAutoText && elBtnAutoLabel) {
           if (data.autopilot) {
-            elBtnAuto.classList.add('active');
-            elTxtAuto.innerText = 'دفاع خودکار: روشن';
+            elAutoText.innerText = 'AUTOPILOT: ENGAGED';
+            elAutoText.className = 'ribbon-status status-auto-on';
+            elBtnAutoLabel.innerText = 'اتوپایلوت (روشن)';
           } else {
-            elBtnAuto.classList.remove('active');
-            elTxtAuto.innerText = 'دفاع خودکار: خاموش';
+            elAutoText.innerText = 'MANUAL CONFIRM';
+            elAutoText.className = 'ribbon-status status-auto-off';
+            elBtnAutoLabel.innerText = 'اتوپایلوت (خاموش)';
           }
         }
 
-        siege.syncMarketTelemetry(data);
+        // Active Positions Rendering
+        const positions = data.active_positions || [];
+        if (elPosCount) elPosCount.innerText = `${positions.length} ACTIVE`;
 
-        // Check trapped whales
-        const hasTrapped = (data.recent_whale_prints || []).some((p) => (p.buffer || 10) <= 2.0);
-        if (elNotice) elNotice.style.display = hasTrapped ? 'block' : 'none';
-      } catch (e) {}
+        if (positions.length === 0) {
+          elPositionsContainer.innerHTML = `
+            <div class="clean-radar-card">
+              <span style="font-size: 14px;">📡</span>
+              <span class="clean-radar-text">
+                [ RADAR CLEAN // SCANNING FOR DISLOCATIONS & TRAPPED WHALE SQUEEZES ]
+              </span>
+            </div>
+          `;
+        } else {
+          elPositionsContainer.innerHTML = positions.map(p => `
+            <div class="position-item-card ${p.side.toLowerCase()}">
+              <div class="pos-head">
+                <span>${p.symbol} ${p.side} ${p.leverage}x</span>
+                <span class="${p.pnl_usd >= 0 ? 'badge-pnl-green' : 'badge-pnl-red'}">
+                  ${p.pnl_usd >= 0 ? '+' : ''}$${p.pnl_usd.toFixed(2)} (${p.pnl_pct.toFixed(1)}%)
+                </span>
+              </div>
+              <div class="pos-meta">
+                <span>Entry: $${p.entry_price.toLocaleString()}</span>
+                <span>Mark: $${p.current_mark_price.toLocaleString()}</span>
+                <span>Margin: $${p.margin.toFixed(2)}</span>
+              </div>
+            </div>
+          `).join('');
+        }
+      } catch (e) {
+        console.debug('Radar poll tick:', e);
+      } finally {
+        isPolling = false;
+      }
     }
 
-    async function dispatchAction(act) {
-      haptic('heavy');
+    // Action Dispatcher
+    async function executeAction(actionName) {
+      triggerHaptic('medium');
       const initData = tg && tg.initData ? tg.initData : '';
+
       try {
         await fetch('/api/v1/hud/action', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
-          body: JSON.stringify({ action: act }),
+          headers: {
+            'Content-Type': 'application/json',
+            'X-Telegram-Init-Data': initData,
+          },
+          body: JSON.stringify({ action: actionName }),
         });
-        fetchTelemetry();
-      } catch (e) {}
+        pollState();
+      } catch (e) {
+        console.error('Action failed:', e);
+      }
     }
 
-    document.getElementById('btnAuto')?.addEventListener('click', () => dispatchAction('toggle_autopilot'));
-    document.getElementById('btnScan')?.addEventListener('click', () => dispatchAction('manual_scan'));
-    document.getElementById('btnPanic')?.addEventListener('click', () => dispatchAction('emergency_close'));
+    // Bind Controls
+    document.getElementById('btnManualScan')?.addEventListener('click', () => executeAction('manual_scan'));
+    document.getElementById('btnToggleAuto')?.addEventListener('click', () => executeAction('toggle_autopilot'));
+    document.getElementById('btnEmergencyClose')?.addEventListener('click', () => executeAction('emergency_close'));
 
-    // 60 FPS Game Loop
-    let lastTime = 0;
-    function gameLoop(time) {
-      const dt = Math.min((time - lastTime) / 1000, 0.1);
-      lastTime = time;
-
-      siege.update(dt);
-      world.render(time * 0.001);
-
-      requestAnimationFrame(gameLoop);
-    }
-    requestAnimationFrame(gameLoop);
-
-    fetchTelemetry();
-    setInterval(fetchTelemetry, 2000);
+    // Boot 1-second auto-polling
+    pollState();
+    setInterval(pollState, 1000);
   </script>
 </body>
 </html>

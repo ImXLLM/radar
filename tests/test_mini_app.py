@@ -20,7 +20,7 @@ def test_mini_app_server_boot_and_routes(tmp_path):
                 async with session.get("http://127.0.0.1:18080/") as resp:
                     assert resp.status == 200
                     body = await resp.text()
-                    assert "KAIROS-DEZHBAN" in body
+                    assert "KAIROS // SOVEREIGN RADAR" in body
                     assert "telegram-web-app.js" in body
 
                 # Test GET /app
@@ -88,33 +88,6 @@ def test_mini_app_commander_auth_guard():
                     body = await resp.json()
                     assert body["status"] == "OK"
                     assert body["autopilot"] is True
-        finally:
-            await server.stop()
-            task.cancel()
-
-    asyncio.run(run_test())
-
-
-def test_mini_app_static_asset_delivery():
-    """Test 4: Verify static asset delivery (dezhban_engine.js and three.min.js)."""
-    runtime = SoloLiveRuntime()
-    server = TmaWebServer(runtime=runtime, commander_chat_id="987654321", host="127.0.0.1", port=18083)
-
-    async def run_test():
-        task = asyncio.create_task(server.start())
-        await asyncio.sleep(0.1)
-        try:
-            async with aiohttp.ClientSession() as session:
-                # GET /static/dezhban_engine.js
-                async with session.get("http://127.0.0.1:18083/static/dezhban_engine.js") as resp:
-                    assert resp.status == 200
-                    assert resp.headers.get("Content-Type") == "application/javascript"
-                    js = await resp.text()
-                    assert "DezhbanWorldEngine" in js
-
-                # GET /static/three.min.js
-                async with session.get("http://127.0.0.1:18083/static/three.min.js") as resp:
-                    assert resp.status == 200
         finally:
             await server.stop()
             task.cancel()
