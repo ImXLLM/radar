@@ -82,6 +82,46 @@ class ExecutionGateway:
         logger.info("Opened KAIROS-SOLO Paper Position: %s %s %s @ $%.2f (Margin: $%.2f)", pos.position_id, pos.symbol, pos.side, pos.entry_price, margin)
         return pos
 
+    def open_virtual_position_with_slippage_check(
+        self,
+        position_id: str,
+        symbol: str,
+        side: str,
+        signal_price: float,
+        execution_price: float,
+        margin: float = 10.00,
+        leverage: float = 20.0,
+        whale_address: Optional[str] = None,
+        max_slippage_bps: int = 15,
+    ) -> Optional[VirtualPosition]:
+        """
+        Spec-9B Slippage-Gated Order Execution.
+        Evaluates abs(execution - signal) / signal <= 15 bps (0.15%).
+        Rejects immediately with REJECTED_SLIPPAGE_TOLERANCE_BREACHED if tolerance breached.
+        """
+        from src.ledger.precise_math import PreciseMath
+        if not PreciseMath.verify_slippage(signal_price, execution_price, max_bps=max_slippage_bps):
+            deviation_bps = (abs(execution_price - signal_price) / signal_price) * 10000.0
+            logger.warning(
+                "REJECTED_SLIPPAGE_TOLERANCE_BREACHED: %s Signal $%.2f vs Exec $%.2f (%.1f bps > %d bps max)",
+                symbol,
+                signal_price,
+                execution_price,
+                deviation_bps,
+                max_slippage_bps,
+            )
+            return None
+
+        return self.open_virtual_position(
+            position_id=position_id,
+            symbol=symbol,
+            side=side,
+            entry_price=execution_price,
+            margin=margin,
+            leverage=leverage,
+            whale_address=whale_address,
+        )
+
     def close_virtual_position(self, position_id: str, exit_price: float) -> Optional[VirtualPosition]:
         """Closes position in tracker and settles PnL + releases margin in ledger."""
         closed_pos = self.tracker.close_position(position_id, exit_price)

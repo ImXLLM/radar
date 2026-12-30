@@ -101,6 +101,55 @@ function drawEquityTrajectory() {
   ctx.fill();
 }
 
+// Tactical Risk Controller
+let currentMargin = 10;
+let currentLeverage = 20;
+
+function updateRiskBadge() {
+  const b = document.getElementById("activeRiskBadge");
+  if (b) b.innerText = `$${currentMargin} / ${currentLeverage}x`;
+}
+
+async function sendRiskSettings(margin, leverage) {
+  triggerHaptic("medium");
+  currentMargin = margin;
+  currentLeverage = leverage;
+  updateRiskBadge();
+
+  const initData = tg && tg.initData ? tg.initData : "";
+  try {
+    await fetch("/api/v1/hud/settings", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "X-Telegram-Init-Data": initData,
+      },
+      body: JSON.stringify({ risk_margin_usd: margin, risk_leverage: leverage }),
+    });
+  } catch (e) {
+    console.debug("Risk update error:", e);
+  }
+}
+
+// Bind Pills
+document.querySelectorAll("#marginPills .pill-btn").forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    document.querySelectorAll("#marginPills .pill-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const m = parseFloat(btn.getAttribute("data-margin"));
+    sendRiskSettings(m, currentLeverage);
+  });
+});
+
+document.querySelectorAll("#leveragePills .pill-btn").forEach((btn) => {
+  btn.addEventListener("click", (e) => {
+    document.querySelectorAll("#leveragePills .pill-btn").forEach((b) => b.classList.remove("active"));
+    btn.classList.add("active");
+    const lev = parseFloat(btn.getAttribute("data-lev"));
+    sendRiskSettings(currentMargin, lev);
+  });
+});
+
 // State Poll Worker
 async function fetchHudState() {
   if (document.hidden) return; // Throttle when app is minimized

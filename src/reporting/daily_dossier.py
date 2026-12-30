@@ -1,5 +1,6 @@
 import asyncio
 import logging
+import os
 import time
 from typing import Dict, Any, Optional
 import aiohttp
@@ -59,9 +60,34 @@ class DailyDossierDispatcher:
             f"• <b>Oracle Latency Snipes:</b> {oracle_snipes} Dislocation Windows\n"
             f"• <b>Catastrophic Rugs Saved:</b> {anti_rug_blocked} Blocked (100% Invariant)\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            f"<i>Execution Status: 100% Autonomous | Zero Leak Verified</i>"
+            f"<i>Execution Status: 100% Autonomous | Database Backup Teleported Below</i>"
         )
         return {"text": text, "parse_mode": "HTML"}
+
+    def generate_db_backup_bytes(self) -> Optional[bytes]:
+        """Creates an atomic vacuum snapshot of the SQLite ledger database."""
+        import sqlite3
+        import io
+        src_path = self.ledger.db_path
+        if not os.path.exists(src_path):
+            return None
+
+        try:
+            # Atomic SQLite backup to memory buffer
+            src_conn = sqlite3.connect(src_path)
+            dest_conn = sqlite3.connect(":memory:")
+            src_conn.backup(dest_conn)
+            src_conn.close()
+
+            # Serialize memory db to bytes
+            backup_bytes = io.BytesIO()
+            for line in dest_conn.iterdump():
+                backup_bytes.write(f"{line}\n".encode("utf-8"))
+            dest_conn.close()
+            return backup_bytes.getvalue()
+        except Exception as e:
+            logger.error("Failed to generate atomic SQLite backup: %s", e)
+            return None
 
     async def start(self):
         if not self.bot_token or not self.commander_chat_id:
@@ -102,7 +128,25 @@ class DailyDossierDispatcher:
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.post(url, json=post_data, timeout=aiohttp.ClientTimeout(total=6)) as resp:
-                    return resp.status == 200
+                    ok = resp.status == 200
+
+                # 2. Nightly Database Teleport: Send raw SQLite backup document
+                db_bytes = self.generate_db_backup_bytes()
+                if db_bytes:
+                    doc_url = f"https://api.telegram.org/bot{self.bot_token}/sendDocument"
+                    form = aiohttp.FormData()
+                    form.add_field("chat_id", self.commander_chat_id)
+                    form.add_field("caption", f"🗄️ KAIROS-SOLO Daily Database Teleport ({time.strftime('%Y-%m-%d %H:%M UTC')})")
+                    form.add_field(
+                        "document",
+                        db_bytes,
+                        filename=f"kairos_vault_{time.strftime('%Y%m%d')}.sql",
+                        content_type="application/sql",
+                    )
+                    async with session.post(doc_url, data=form, timeout=aiohttp.ClientTimeout(total=15)) as doc_resp:
+                        if doc_resp.status == 200:
+                            logger.info("Nightly SQLite Database Teleport successfully dispatched to Commander.")
+                return ok
         except Exception as e:
             logger.error("Failed to dispatch nightly dossier: %s", e)
             return False

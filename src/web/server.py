@@ -50,6 +50,7 @@ class TmaWebServer:
         self.app.router.add_get("/static/{filename}", self.handle_static)
         self.app.router.add_get("/api/v1/hud/state", self.handle_hud_state)
         self.app.router.add_post("/api/v1/hud/action", self.handle_hud_action)
+        self.app.router.add_post("/api/v1/hud/settings", self.handle_hud_settings)
 
     async def handle_index(self, request: web.Request) -> web.Response:
         """Serves web/index.html with strict no-cache for live Telegram Mini App updates."""
@@ -117,6 +118,8 @@ class TmaWebServer:
             "free_margin": state["free_margin"],
             "unrealized_pnl": state["unrealized_pnl"],
             "autopilot": self.runtime.autopilot,
+            "risk_margin_usd": self.runtime.risk_margin_usd,
+            "risk_leverage": self.runtime.risk_leverage,
             "active_positions": serialized_positions,
             "recent_whale_prints": [
                 {"symbol": "BTC/USD", "exchange": "Hyperliquid", "side": "LONG", "size_usd": 1200000, "buffer": 1.8}
@@ -184,6 +187,24 @@ class TmaWebServer:
             return web.json_response({"status": "OK", "message": "Scan cycle triggered across feeds"})
 
         return web.json_response({"status": "ERROR", "message": f"Unknown action: {action}"}, status=400)
+
+    async def handle_hud_settings(self, request: web.Request) -> web.Response:
+        """Updates tactical risk settings: margin_usd and leverage."""
+        if not self._verify_commander_auth(request):
+            return web.json_response({"status": "REJECTED", "message": "Unauthorized Commander identity"}, status=403)
+
+        try:
+            body = await request.json()
+            margin = float(body.get("risk_margin_usd", self.runtime.risk_margin_usd))
+            leverage = float(body.get("risk_leverage", self.runtime.risk_leverage))
+            self.runtime.set_risk_parameters(margin, leverage)
+            return web.json_response({
+                "status": "OK",
+                "risk_margin_usd": self.runtime.risk_margin_usd,
+                "risk_leverage": self.runtime.risk_leverage,
+            })
+        except Exception as e:
+            return web.json_response({"status": "ERROR", "message": str(e)}, status=400)
 
     async def start(self):
         """

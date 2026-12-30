@@ -82,11 +82,12 @@ class CockpitBotDaemon:
         pnl_sign = "+" if state["unrealized_pnl"] >= 0 else ""
 
         text = (
-            "🏛️ <b>KAIROS-SOLO // COMMANDER LIVE COCKPIT (v0.5.0-BETA)</b>\n"
+            "🏛️ <b>KAIROS-SOLO // COMMANDER LIVE COCKPIT (v1.3.0-IMPENETRABLE)</b>\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"• <b>Operating Mode:</b> <code>{mode_str}</code>\n"
             f"• <b>Virtual Balance:</b> <b>${state['balance_usd']:.2f} USD</b>\n"
             f"• <b>Account Equity:</b>  <b>${state['equity_usd']:.2f} USD</b>\n"
+            f"• <b>Risk Parameters:</b>  <b>${self.runtime.risk_margin_usd:.2f} Margin</b> | <b>{self.runtime.risk_leverage:.0f}x Leverage</b>\n"
             f"• <b>Used / Free Margin:</b> ${state['used_margin']:.2f} / ${state['free_margin']:.2f}\n"
             f"• <b>Active Unrealized PnL:</b> {pnl_icon} <b>{pnl_sign}${state['unrealized_pnl']:.2f}</b>\n"
             f"• <b>Open Virtual Trades:</b> {len(positions)}\n"
@@ -258,6 +259,24 @@ class CockpitBotDaemon:
                 await session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=4))
             except Exception:
                 pass
+        elif text.startswith("/risk"):
+            parts = text.split()
+            if len(parts) > 1:
+                try:
+                    val = float(parts[1])
+                    self.runtime.set_risk_parameters(val, self.runtime.risk_leverage)
+                    await self._reply_text(session, chat_id, f"🎯 <b>تنظیم ریسک:</b> مارجین پیش‌فرض هر معامله به <b>${self.runtime.risk_margin_usd:.2f} USD</b> تغییر یافت.")
+                except ValueError:
+                    await self._reply_text(session, chat_id, "فرمت نامعتبر: مثال: <code>/risk 15</code>")
+        elif text.startswith("/leverage"):
+            parts = text.split()
+            if len(parts) > 1:
+                try:
+                    val = float(parts[1])
+                    self.runtime.set_risk_parameters(self.runtime.risk_margin_usd, val)
+                    await self._reply_text(session, chat_id, f"⚡ <b>تنظیم لوریج:</b> لوریج تاکتیکال به <b>{self.runtime.risk_leverage:.0f}x</b> تغییر یافت.")
+                except ValueError:
+                    await self._reply_text(session, chat_id, "فرمت نامعتبر: مثال: <code>/leverage 10</code>")
         elif text.startswith("/autopilot"):
             auto = self.runtime.toggle_autopilot()
             await self._reply_text(session, chat_id, f"⚙️ حالت اتوپایلوت: <b>{'روشن (خودکار)' if auto else 'خاموش (با تأیید)'}</b>")

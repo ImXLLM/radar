@@ -53,6 +53,33 @@
       </div>
     </div>
 
+    <!-- Tactical Risk & Leverage Controls -->
+    <section class="risk-controls-section">
+      <div class="section-title">
+        <span>TACTICAL RISK CONTROL</span>
+        <span id="activeRiskBadge" class="badge-tag">$10 / 20x</span>
+      </div>
+      <div class="control-row">
+        <span class="control-label">MARGIN:</span>
+        <div class="pills-group" id="marginPills">
+          <button class="pill-btn" data-margin="2">$2</button>
+          <button class="pill-btn" data-margin="5">$5</button>
+          <button class="pill-btn active" data-margin="10">$10</button>
+          <button class="pill-btn" data-margin="15">$15</button>
+          <button class="pill-btn" data-margin="25">$25</button>
+        </div>
+      </div>
+      <div class="control-row" style="margin-top: 6px;">
+        <span class="control-label">LEVERAGE:</span>
+        <div class="pills-group" id="leveragePills">
+          <button class="pill-btn" data-lev="5">5x</button>
+          <button class="pill-btn" data-lev="10">10x</button>
+          <button class="pill-btn active" data-lev="20">20x</button>
+          <button class="pill-btn" data-lev="50">50x</button>
+        </div>
+      </div>
+    </section>
+
     <!-- Mark-to-Market Equity Canvas Chart -->
     <section class="chart-section">
       <div class="section-title">

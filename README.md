@@ -1,4 +1,4 @@
-# 🏛️ KAIROS-SOLO // Sovereign Commander Live Cockpit (`v1.2.1-STABLE`)
+# 🏛️ KAIROS-SOLO // Sovereign Commander Live Cockpit (`v1.3.0-IMPENETRABLE`)
 
 [![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https%3A%2F%2Fgithub.com%2FImXLLM%2Fradar)
 

@@ -22,6 +22,21 @@ class PreciseMath:
     No float touches balances or settlement.
     """
 
+    # Spec-9B Maximum Slippage Tolerance: 0.15% (15 basis points)
+    MAX_SLIPPAGE_BPS = 15
+
+    @staticmethod
+    def verify_slippage(signal_price: float, execution_price: float, max_bps: int = MAX_SLIPPAGE_BPS) -> bool:
+        """
+        Spec-9B Slippage & Spread Tolerance Gate.
+        Rejects orders if synthetic execution price slips > max_bps (default 15 bps = 0.15%).
+        """
+        if signal_price <= 0 or execution_price <= 0:
+            return False
+        deviation = abs(execution_price - signal_price) / signal_price
+        allowed = max_bps / 10000.0
+        return deviation <= allowed
+
     @staticmethod
     def to_micro(amount: Union[int, float, str]) -> int:
         """

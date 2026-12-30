@@ -18,6 +18,8 @@ from src.brain.contextual_bandit import (
 )
 from src.meme.anti_rug import AntiRugGuard, TokenSecurityProfile, CabalRegistry, CabalSnipeSignal
 from src.oracle.arbitrage_probe import OracleGapProbe, BasisMonitor
+from src.core.circuit_breaker import HardDrawdownSentinel, HARD_EQUITY_FLOOR_USD
+from src.core.heartbeat_watchdog import HeartbeatWatchdog
 
 logger = logging.getLogger("SoloRuntime")
 
@@ -51,6 +53,26 @@ class SoloLiveRuntime:
         self.autopilot = False  # False: Semi-Autonomous with Confirmation | True: Full Autonomous
         self.trade_counter = 1
         self._running = False
+
+        # v1.3.0-IMPENETRABLE Hardening Sentinels
+        self.risk_margin_usd = 10.00
+        self.risk_leverage = 20.0
+        self.drawdown_sentinel = HardDrawdownSentinel(floor_usd=HARD_EQUITY_FLOOR_USD)
+        self.heartbeat_watchdog = HeartbeatWatchdog(timeout_seconds=60.0)
+
+    def set_risk_parameters(self, margin_usd: float, leverage: float):
+        """Dynamic Tactical Risk Control update."""
+        self.risk_margin_usd = max(2.0, min(25.0, float(margin_usd)))
+        self.risk_leverage = max(5.0, min(50.0, float(leverage)))
+        self.gateway.default_margin = self.risk_margin_usd
+        self.gateway.default_leverage = self.risk_leverage
+        logger.info("Dynamic Risk updated: Margin $%.2f | Leverage %.0fx", self.risk_margin_usd, self.risk_leverage)
+
+    def check_equity_circuit_breaker(self) -> bool:
+        """Evaluates $70.00 hard equity floor."""
+        unrealized = self.tracker.get_total_unrealized_pnl()
+        state = self.ledger.get_account_state(unrealized)
+        return self.drawdown_sentinel.evaluate_equity(state["equity_usd"], self)
 
     def toggle_autopilot(self) -> bool:
         self.autopilot = not self.autopilot
@@ -99,6 +121,25 @@ class SoloLiveRuntime:
 
         # Autopilot Execution if enabled
         if self.autopilot and action in (ActionType.MIRROR, ActionType.FADE):
+            # Check circuit breaker and stasis before opening
+            if not self.drawdown_sentinel.can_open_position() or self.heartbeat_watchdog.in_stasis:
+                logger.warning("Order execution blocked by active Circuit Breaker or Heartbeat Stasis.")
+                return {
+                    "symbol": clean_sym,
+                    "whale_handle": event.entity.handle,
+                    "whale_address": event.entity.address,
+                    "action": "BLOCKED_CIRCUIT_BREAKER",
+                    "direction": fade_side,
+                    "price": event.price,
+                    "size_usd": event.size_usd,
+                    "leverage": self.risk_leverage,
+                    "confidence_weight": weight,
+                    "is_trapped_fade": is_trapped,
+                    "risk_amount": risk_amount,
+                    "target_profit": target_profit,
+                    "executed_position": None,
+                }
+
             pos_id = f"live-{self.trade_counter}"
             self.trade_counter += 1
             executed_pos = self.gateway.open_virtual_position(
@@ -106,8 +147,8 @@ class SoloLiveRuntime:
                 symbol=clean_sym,
                 side=fade_side,
                 entry_price=event.price,
-                margin=10.00,
-                leverage=20.0,
+                margin=self.risk_margin_usd,
+                leverage=self.risk_leverage,
                 whale_address=event.entity.address,
             )
 
