@@ -24,11 +24,13 @@ git config user.email "commander@kairos"
 echo "[*] Staging files adhering to hardened .gitignore..."
 git add .
 
+COMMIT_MSG="${1:-feat(rl,meme): KAIROS-SOLO v0.2.0-ALPHA cabal hunter and reinforcement learning engine}"
+
 if git diff-index --quiet HEAD -- 2>/dev/null; then
     echo "[*] No working tree changes to commit."
 else
-    echo "[*] Creating commit: feat(core): KAIROS-SOLO v0.1.0-ALPHA architecture initialization..."
-    git commit -m "feat(core): KAIROS-SOLO v0.1.0-ALPHA architecture initialization"
+    echo "[*] Creating commit: ${COMMIT_MSG}..."
+    git commit -m "${COMMIT_MSG}"
 fi
 
 echo "[*] Binding remote origin..."

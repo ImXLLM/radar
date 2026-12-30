@@ -3,23 +3,26 @@ import json
 import logging
 import os
 import time
-from typing import Optional, Dict, Any
+from typing import Optional, Dict, Any, List
 import aiohttp
 
 from src.core.types import NormalizedTradeEvent
 from src.modules.paper_execution.virtual_ledger import VirtualMarginLedger
 from src.modules.paper_execution.position_tracker import PositionTracker, VirtualPosition
 from src.modules.paper_execution.execution_gateway import ExecutionGateway
+from src.modules.meme_cabal import CabalRegistry, CabalSnipeSignal
+from src.modules.adaptive_rl import NightlySynapseDaemon, LinUcbConfidenceBandit
 
 logger = logging.getLogger("CommanderAgent")
 
 
 class CommanderAgentBot:
     """
-    KAIROS-SOLO 1-on-1 Sovereign Commander Cockpit Agent.
-    - Strictly gated to COMMANDER_CHAT_ID (rejects unauthorized users).
+    KAIROS-SOLO 1-on-1 Sovereign Commander Cockpit Agent (Phase 2).
+    - Strictly gated to COMMANDER_CHAT_ID.
     - In-place message-state editing (MaironCode pattern).
-    - Single-tap virtual margin execution and live PnL cards.
+    - Single-tap virtual execution for Futures & Solana Meme Cabal snipes.
+    - Synapse AI Training triggers (/synapse) and Cabal inspection (/cabal).
     """
 
     def __init__(
@@ -29,6 +32,9 @@ class CommanderAgentBot:
         execution_gateway: ExecutionGateway,
         ledger: VirtualMarginLedger,
         tracker: PositionTracker,
+        cabal_registry: Optional[CabalRegistry] = None,
+        synapse_daemon: Optional[NightlySynapseDaemon] = None,
+        bandit: Optional[LinUcbConfidenceBandit] = None,
         mini_app_url: Optional[str] = None,
     ):
         self.bot_token = bot_token
@@ -36,15 +42,16 @@ class CommanderAgentBot:
         self.gateway = execution_gateway
         self.ledger = ledger
         self.tracker = tracker
+        self.cabal_registry = cabal_registry or CabalRegistry()
+        self.synapse_daemon = synapse_daemon
+        self.bandit = bandit
         self.mini_app_url = mini_app_url or "https://t.me/MyRadarBot/app"
         self._running = False
-        self._last_signal_msg_id: Optional[int] = None
 
     def is_commander(self, user_id: str | int) -> bool:
         return str(user_id).strip() == self.commander_chat_id
 
     async def start(self):
-        """Main asynchronous polling loop for Commander commands and callbacks."""
         if not self.bot_token or not self.commander_chat_id:
             logger.info("Commander Agent in mock mode (Token or Commander ID missing).")
             return
@@ -76,7 +83,7 @@ class CommanderAgentBot:
         self._running = False
 
     async def emit_whale_signal_card(self, session: aiohttp.ClientSession, event: NormalizedTradeEvent):
-        """Dispatches an interactive signal card with inline confirmation buttons to Commander."""
+        """Dispatches an interactive futures signal card with inline confirmation buttons."""
         if not self.bot_token or not self.commander_chat_id:
             return
 
@@ -123,12 +130,53 @@ class CommanderAgentBot:
             "reply_markup": reply_markup,
         }
         try:
-            async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=5)) as resp:
-                if resp.status == 200:
-                    data = await resp.json()
-                    self._last_signal_msg_id = data.get("result", {}).get("message_id")
+            async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=5)):
+                pass
         except Exception as e:
             logger.error("Failed to emit whale signal card: %s", e)
+
+    async def emit_meme_cabal_card(self, session: aiohttp.ClientSession, snipe: CabalSnipeSignal):
+        """Dispatches an Anti-Rug verified Solana Cabal Sniper card to Commander."""
+        if not self.bot_token or not self.commander_chat_id:
+            return
+
+        pos_id = f"meme-{int(time.time())}-{snipe.symbol.lower()}"
+        text = (
+            f"🔥 <b>CABAL INSIDER SNIPE // $SOL MEME</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"• <b>Token:</b> ${snipe.symbol} (MCap: ${snipe.market_cap_usd:,.0f})\n"
+            f"• <b>CA:</b> <code>{snipe.token_address}</code>\n"
+            f"• <b>Insider:</b> {snipe.cabal_handle} ({snipe.win_rate_pct:.0f}% WR)\n"
+            f"• <b>Safety:</b> LP Burned ✅ | Mint Revoked ✅ | Tax: 0% ✅\n"
+            f"• <b>Virtual Allocation:</b> ${snipe.virtual_allocation_usd:.2f} (Fixed)\n"
+            f"━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+            f"<i>تأییدیه آنتی‌راگ کامل: هولدرهای برتر زیر ۱۵٪</i>"
+        )
+
+        reply_markup = {
+            "inline_keyboard": [
+                [
+                    {
+                        "text": f"🚀 شلیک میم (SNIPE ${snipe.virtual_allocation_usd:.0f})",
+                        "callback_data": f"snipe:{pos_id}:{snipe.symbol}:{snipe.entry_price_usd}:{snipe.virtual_allocation_usd}",
+                    },
+                    {"text": "⚪ رد کردن (SKIP)", "callback_data": f"skip:{pos_id}"},
+                ],
+            ]
+        }
+
+        url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
+        payload = {
+            "chat_id": self.commander_chat_id,
+            "text": text,
+            "parse_mode": "HTML",
+            "reply_markup": reply_markup,
+        }
+        try:
+            async with session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=5)):
+                pass
+        except Exception as e:
+            logger.error("Failed to emit cabal card: %s", e)
 
     async def _handle_message(self, session: aiohttp.ClientSession, msg: dict):
         sender_id = str(msg.get("from", {}).get("id", ""))
@@ -149,6 +197,10 @@ class CommanderAgentBot:
             new_mode = "AUTOPILOT" if self.gateway.mode == "MANUAL_TAP" else "MANUAL_TAP"
             self.gateway.set_mode(new_mode)
             await self._send_text(session, chat_id, f"⚙️ حالت اجرا به <b>{new_mode}</b> تغییر یافت.")
+        elif text.startswith("/synapse"):
+            await self._handle_synapse_trigger(session, chat_id)
+        elif text.startswith("/cabal"):
+            await self._send_cabal_registry(session, chat_id)
 
     async def _handle_callback(self, session: aiohttp.ClientSession, cb: dict):
         sender_id = str(cb.get("from", {}).get("id", ""))
@@ -164,7 +216,7 @@ class CommanderAgentBot:
 
         await self._answer_callback(session, cb_id, "پردازش شد.")
 
-        # 1. ENTER Position Execution
+        # 1. ENTER Position Execution (Futures)
         if data.startswith("enter:"):
             parts = data.split(":")
             pos_id, sym, side, entry_p = parts[1], parts[2], parts[3], float(parts[4])
@@ -178,7 +230,6 @@ class CommanderAgentBot:
             )
 
             if pos:
-                # In-place message edit to Active Demo Card
                 edit_text = (
                     f"🎯 <b>ACTIVE PAPER POSITION // {pos.symbol}</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -201,7 +252,36 @@ class CommanderAgentBot:
             else:
                 await self._send_text(session, chat_id, "❌ خطای تخصیص مارجین: موجودی آزاد کافی نیست.")
 
-        # 2. CLOSE Position Execution
+        # 2. SNIPE Meme Cabal Execution
+        elif data.startswith("snipe:"):
+            parts = data.split(":")
+            pos_id, sym, entry_p, alloc_usd = parts[1], parts[2], float(parts[3]), float(parts[4])
+            pos = self.gateway.open_virtual_position(
+                position_id=pos_id,
+                symbol=f"{sym}/SOL",
+                side="LONG",
+                entry_price=entry_p,
+                margin=alloc_usd,
+                leverage=1.0,
+            )
+            if pos:
+                edit_text = (
+                    f"🚀 <b>ACTIVE CABAL SNIPE // ${sym}</b>\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"• <b>Allocated:</b> ${pos.margin_allocated:.2f} (Spot)\n"
+                    f"• <b>Entry Price:</b> ${pos.entry_price:,.6f}\n"
+                    f"• <b>Unrealized Multiplier:</b> 🟩 1.00x (+$0.00)\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"<i>ردگیری زنده خروج کیف‌پول‌های کابل فعال است.</i>"
+                )
+                edit_markup = {
+                    "inline_keyboard": [
+                        [{"text": "💰 خروج و سیو سود میم (EXIT)", "callback_data": f"close:{pos.position_id}"}],
+                    ]
+                }
+                await self._edit_message(session, chat_id, message_id, edit_text, edit_markup)
+
+        # 3. CLOSE Position Execution
         elif data.startswith("close:"):
             pos_id = data.split(":")[1]
             open_positions = [p for p in self.tracker.get_open_positions() if p.position_id == pos_id]
@@ -218,7 +298,7 @@ class CommanderAgentBot:
                     f"🏁 <b>POSITION SETTLED // {closed.symbol}</b>\n"
                     f"━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
                     f"• <b>Side:</b> {closed.side} {closed.leverage:.0f}x\n"
-                    f"• <b>Entry:</b> ${closed.entry_price:,.2f} | <b>Exit:</b> ${closed.current_mark_price:,.2f}\n"
+                    f"• <b>Entry:</b> ${closed.entry_price:,.4f} | <b>Exit:</b> ${closed.current_mark_price:,.4f}\n"
                     f"• <b>Realized PnL:</b> {pnl_icon} {sign}${closed.pnl_usd:,.2f} ({sign}{closed.pnl_pct:.1f}%)\n"
                     f"• <b>Settled Balance:</b> ${self.ledger.get_account_state()['balance_usd']:.2f}\n"
                     f"━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
@@ -226,24 +306,43 @@ class CommanderAgentBot:
                 )
                 await self._edit_message(session, chat_id, message_id, edit_text, None)
 
-        # 3. SKIP
+        # 4. SKIP
         elif data.startswith("skip:"):
-            await self._edit_message(session, chat_id, message_id, "⚪ سیگنال توسط فرمانده رد شد.", None)
+            await self._edit_message(session, chat_id, message_id, "⚪ سیگنال رد شد.", None)
 
-        # 4. TOGGLE AUTOPILOT
+        # 5. TOGGLE AUTOPILOT
         elif data == "toggle_autopilot":
             new_mode = "AUTOPILOT" if self.gateway.mode == "MANUAL_TAP" else "MANUAL_TAP"
             self.gateway.set_mode(new_mode)
             await self._send_text(session, chat_id, f"⚙️ حالت اتوپایلوت: <b>{new_mode}</b>")
 
-        # 5. VAULT STATUS
+        # 6. VAULT STATUS
         elif data == "vault_status":
             await self._send_vault_telemetry(session, chat_id)
+
+    async def _handle_synapse_trigger(self, session: aiohttp.ClientSession, chat_id: str):
+        if self.synapse_daemon:
+            res = await self.synapse_daemon.run_synapse_sync()
+            await self._send_text(session, chat_id, res["report_text"])
+        else:
+            await self._send_text(session, chat_id, "ℹ️ دیمن یادگیری تقویتی (Synapse) در دسترس نیست.")
+
+    async def _send_cabal_registry(self, session: aiohttp.ClientSession, chat_id: str):
+        cabals = self.cabal_registry.list_cabals()
+        text = "🔥 <b>VERIFIED SOLANA CABAL & JITO SNIPERS</b>\n━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+        for c in cabals:
+            tag = "DEPLOYER" if c.is_deployer else "BLOCK-0 SNIPER"
+            text += (
+                f"• <b>{c.handle}</b> [{tag}]\n"
+                f"  <code>{c.address}</code>\n"
+                f"  Hit Rate: <b>{c.historical_win_rate}%</b> ({c.successful_pumps}/{c.total_launches}) | Avg: {c.avg_multiple}x\n\n"
+            )
+        await self._send_text(session, chat_id, text)
 
     async def _send_dashboard_menu(self, session: aiohttp.ClientSession, chat_id: str):
         state = self.ledger.get_account_state(self.tracker.get_total_unrealized_pnl())
         text = (
-            "🏛️ <b>KAIROS-SOLO // COMMANDER COCKPIT (v0.1.0-ALPHA)</b>\n"
+            "🏛️ <b>KAIROS-SOLO // COMMANDER COCKPIT (v0.2.0-ALPHA)</b>\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
             f"• <b>Balance:</b> ${state['balance_usd']:.2f} USD\n"
             f"• <b>Equity:</b> ${state['equity_usd']:.2f} USD\n"
@@ -251,18 +350,17 @@ class CommanderAgentBot:
             f"• <b>Free Margin:</b> ${state['free_margin']:.2f}\n"
             f"• <b>Execution Mode:</b> <code>{self.gateway.mode}</code>\n"
             "━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
-            "انتخاب دارایی جهت نظارت سریع:"
+            "انتخاب عملیات سریع فرماندهی:"
         )
         markup = {
             "inline_keyboard": [
                 [
-                    {"text": "🪙 XAU/USD", "callback_data": "asset:XAUUSD"},
-                    {"text": "₿ BTC/USDT", "callback_data": "asset:BTC"},
-                    {"text": "📈 US100", "callback_data": "asset:US100"},
+                    {"text": "🪙 طلا (XAU)", "callback_data": "asset:XAUUSD"},
+                    {"text": "₿ بیت‌کوین (BTC)", "callback_data": "asset:BTC"},
+                    {"text": "🔥 کابل‌های سولانا", "callback_data": "cabal_menu"},
                 ],
                 [
-                    {"text": "⚡ SOL/USDT", "callback_data": "asset:SOL"},
-                    {"text": "💶 EUR/USD", "callback_data": "asset:EURUSD"},
+                    {"text": "🧠 کالیبراسیون RL (/synapse)", "callback_data": "trigger_synapse"},
                     {"text": "🌐 باز کردن وب‌اپ", "web_app": {"url": self.mini_app_url}},
                 ],
             ]
@@ -297,7 +395,7 @@ class CommanderAgentBot:
             sign = "+" if p.pnl_usd >= 0 else ""
             text += (
                 f"• <b>{p.symbol}</b> {p.side} {p.leverage:.0f}x\n"
-                f"  Entry: ${p.entry_price:,.2f} | Mark: ${p.current_mark_price:,.2f}\n"
+                f"  Entry: ${p.entry_price:,.4f} | Mark: ${p.current_mark_price:,.4f}\n"
                 f"  PnL: {pnl_icon} {sign}${p.pnl_usd:.2f} ({sign}{p.pnl_pct:.1f}%)\n"
                 f"  ID: <code>{p.position_id}</code>\n\n"
             )

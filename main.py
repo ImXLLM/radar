@@ -23,6 +23,22 @@ from src.modules.paper_execution import (
 )
 from src.agent.commander_bot import CommanderAgentBot
 
+# Phase 2: Meme Cabal Hunter & Adaptive Reinforcement Learning
+from src.modules.meme_cabal import (
+    CabalRegistry,
+    AntiRugGuard,
+    CabalSnipeSignal,
+    build_cabal_trade_event,
+)
+from src.modules.adaptive_rl import (
+    ExperienceBuffer,
+    LinUcbConfidenceBandit,
+    NightlySynapseDaemon,
+    StateVector,
+    ActionType,
+    calculate_asymmetric_reward,
+)
+
 from src.core.api import (
     app,
     broadcast_market_event,
@@ -95,6 +111,8 @@ async def queue_consumer(
     broadcaster: SignalBroadcaster,
     execution_gateway: ExecutionGateway,
     commander_agent: CommanderAgentBot,
+    experience_buffer: ExperienceBuffer,
+    bandit: LinUcbConfidenceBandit,
 ):
     async with aiohttp.ClientSession() as session:
         while True:
@@ -105,16 +123,27 @@ async def queue_consumer(
                 # 1. Update Mark Price in Virtual Ledger
                 execution_gateway.sync_mark_price(clean_sym, event.price)
 
-                # 2. Process Whale Order into Execution Gateway (Autopilot / Mirroring)
+                # 2. RL Action Recommendation & Weighting
+                state = StateVector(
+                    whale_historical_wr=0.75,
+                    relative_size=min(5.0, event.size_usd / 1000000.0),
+                    asset_type_code=1.0 if event.category.value == "Crypto" else 2.0,
+                    convergence_count=1.0,
+                    buffer_pct=0.0,
+                    cvd_delta=0.5 if event.side.value == "LONG" else -0.5,
+                )
+                recommended_action, confidence_weight = bandit.select_action(event.entity.address, state)
+
+                # 3. Process Whale Order into Execution Gateway (Autopilot / Mirroring)
                 auto_pos = execution_gateway.process_whale_event(event)
                 if auto_pos and COMMANDER_CHAT_ID:
                     await commander_agent._send_text(
                         session,
                         COMMANDER_CHAT_ID,
-                        f"🤖 <b>AUTOPILOT EXECUTION TRIGGERED</b>\n• {auto_pos.symbol} {auto_pos.side} @ ${auto_pos.entry_price:,.2f}\n• Margin: ${auto_pos.margin_allocated:.2f} ({auto_pos.leverage:.0f}x)",
+                        f"🤖 <b>AUTOPILOT EXECUTION TRIGGERED</b>\n• {auto_pos.symbol} {auto_pos.side} @ ${auto_pos.entry_price:,.2f}\n• Margin: ${auto_pos.margin_allocated:.2f} (Weight: {confidence_weight}x)",
                     )
 
-                # 3. Dynamic Whale Registry Ingestion for >= $250,000 USD
+                # 4. Dynamic Whale Registry Ingestion for >= $250,000 USD
                 if event.size_usd >= 250000.0:
                     wallet_registry.register_or_update(
                         address=event.entity.address,
@@ -126,7 +155,7 @@ async def queue_consumer(
                         protocol=event.protocol.value,
                     )
 
-                # 4. Update Live Feed Trade Card (Screen 1)
+                # 5. Update Live Feed Trade Card (Screen 1)
                 trade_card = {
                     "id": f"trade-{os.urandom(3).hex()}",
                     "asset": event.symbol,
@@ -136,24 +165,24 @@ async def queue_consumer(
                     "entry": f"${event.price:,.4f}" if event.price < 10 else f"${event.price:,.2f}",
                     "size": f"${event.size_usd:,.0f}",
                     "whale": event.entity.handle,
-                    "metric_label": "COLLATERAL",
-                    "metric_val": f"${event.collateral_usd:,.0f}" if event.collateral_usd else "CROSS",
+                    "metric_label": "RL POLICY",
+                    "metric_val": f"{recommended_action.value} ({confidence_weight:.2f}w)",
                 }
                 update_live_feed(trade_card)
                 await broadcast_market_event("TRADE_EXECUTION", trade_card)
 
-                # 5. Emit Interactive Commander Signal Card if size >= $100,000
+                # 6. Emit Interactive Commander Signal Card if size >= $100,000
                 if event.size_usd >= 100000.0 and COMMANDER_CHAT_ID:
                     await commander_agent.emit_whale_signal_card(session, event)
 
-                # 6. Convergence Consensus Engine (Screen 2)
+                # 7. Convergence Consensus Engine (Screen 2)
                 conv_result = convergence_engine.process_trade(event)
                 if conv_result:
                     update_convergence_state(conv_result)
                     await broadcast_market_event("CONVERGENCE_ALERT", conv_result)
                     await dispatcher.dispatch_convergence_alert(session, conv_result)
 
-                # 7. Trap Radar (Screen 3)
+                # 8. Trap Radar (Screen 3)
                 trap_target = trap_engine.evaluate_trade(event)
                 if trap_target:
                     trap_data = {
@@ -192,7 +221,7 @@ async def run_uvicorn():
 
 async def main():
     logger.info("==================================================")
-    logger.info(" BOOTING KAIROS-SOLO // COMMANDER ENGINE v0.1.0   ")
+    logger.info(" BOOTING KAIROS-SOLO // PHASE 2 CABAL & RL BRAIN  ")
     logger.info("==================================================")
 
     bus = EventBus()
@@ -202,6 +231,17 @@ async def main():
     tracker = PositionTracker()
     gateway = ExecutionGateway(ledger, tracker)
 
+    # Phase 2: Cabal & RL Components
+    cabal_registry = CabalRegistry()
+    experience_buffer = ExperienceBuffer()
+    bandit = LinUcbConfidenceBandit()
+    synapse_daemon = NightlySynapseDaemon(
+        experience_buffer=experience_buffer,
+        bandit=bandit,
+        bot_token=TELEGRAM_BOT_TOKEN,
+        commander_chat_id=COMMANDER_CHAT_ID,
+    )
+
     # Sovereign 1-on-1 Commander Agent
     commander_agent = CommanderAgentBot(
         bot_token=TELEGRAM_BOT_TOKEN,
@@ -209,6 +249,9 @@ async def main():
         execution_gateway=gateway,
         ledger=ledger,
         tracker=tracker,
+        cabal_registry=cabal_registry,
+        synapse_daemon=synapse_daemon,
+        bandit=bandit,
         mini_app_url=MINI_APP_URL,
     )
 
@@ -245,11 +288,19 @@ async def main():
         supervised_task(bus.start_evm_poller, "Arbitrum-EVM-Poller"),
         supervised_task(
             lambda: queue_consumer(
-                bus, dispatcher, convergence_engine, broadcaster, gateway, commander_agent
+                bus,
+                dispatcher,
+                convergence_engine,
+                broadcaster,
+                gateway,
+                commander_agent,
+                experience_buffer,
+                bandit,
             ),
             "Queue-Consumer",
         ),
         supervised_task(commander_agent.start, "Commander-1on1-Agent"),
+        supervised_task(synapse_daemon.start, "Nightly-Synapse-Daemon"),
         supervised_task(broadcaster.start, "Outbox-Broadcaster"),
         supervised_task(rpc_sentinel.start, "RPC-Circuit-Sentinel"),
         supervised_task(run_uvicorn, "FastAPI-TMA-Server"),
@@ -260,4 +311,4 @@ if __name__ == "__main__":
     try:
         asyncio.run(main())
     except KeyboardInterrupt:
-        logger.info("KAIROS-SOLO Runtime terminated safely.")
+        logger.info("KAIROS-SOLO Phase 2 Runtime terminated safely.")
