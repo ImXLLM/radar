@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>KAIROS // SOVEREIGN RADAR HUD</title>
+  <!-- Telegram WebApp SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body class="obsidian-hud">
+  <div class="hud-container">
+    <!-- Top Header Ribbon -->
+    <header class="hud-header">
+      <div class="brand-zone">
+        <span class="hud-glitch">🏛️ KAIROS-SOLO</span>
+        <span class="hud-sub">TACTICAL HUD // v1.2.0</span>
+      </div>
+      <div class="status-badge-zone">
+        <span id="syncIndicator" class="badge-pulse live">● LIVE SYNC</span>
+        <span id="modeBadge" class="badge-mode">AUTOPILOT: OFF</span>
+      </div>
+    </header>
+
+    <!-- Primary Metric Ribbon -->
+    <section class="metric-ribbon">
+      <div class="metric-card">
+        <span class="metric-label">BALANCE (USD)</span>
+        <span id="walletBalance" class="metric-value">$100.00</span>
+      </div>
+      <div class="metric-card highlight">
+        <span class="metric-label">EQUITY (USD)</span>
+        <span id="accountEquity" class="metric-value">$100.55</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">ACTIVE PNL</span>
+        <span id="activePnl" class="metric-value pnl-pos">+$0.55</span>
+      </div>
+      <div class="metric-card">
+        <span class="metric-label">MARGIN (USED / FREE)</span>
+        <span id="marginRatio" class="metric-value">$10.00 / $90.55</span>
+      </div>
+    </section>
+
+    <!-- Margin Utilization Bar -->
+    <div class="utilization-wrapper">
+      <div class="utilization-label">
+        <span>MARGIN USAGE</span>
+        <span id="utilizationPct">10.0%</span>
+      </div>
+      <div class="utilization-track">
+        <div id="utilizationFill" class="utilization-fill" style="width: 10%;"></div>
+      </div>
+    </div>
+
+    <!-- Mark-to-Market Equity Canvas Chart -->
+    <section class="chart-section">
+      <div class="section-title">
+        <span>MARK-TO-MARKET TRAJECTORY</span>
+        <span id="clockSync" class="terminal-clock">00:00:00 UTC</span>
+      </div>
+      <div class="canvas-container">
+        <canvas id="equityChart" width="380" height="120"></canvas>
+      </div>
+    </section>
+
+    <!-- Live Footprint Radar Stream -->
+    <section class="radar-section">
+      <div class="section-title">
+        <span>ACTIVE HUNT RADAR // SIGNALS</span>
+        <span class="badge-tag">L1 + ORACLE</span>
+      </div>
+      <div id="radarStream" class="radar-stream">
+        <div class="radar-card alert">
+          <div class="card-header">
+            <span class="asset-tag">BTC/USD</span>
+            <span class="whale-badge">Hyperliquid 50x</span>
+            <span class="urgency-tag">TRAPPED (1.8%)</span>
+          </div>
+          <div class="card-body">
+            <div class="stat-line">Whale Position: <b>LONG $1.2M</b></div>
+            <div class="stat-line highlight-fade">⚡ Counter-Action: <b>AUTO-FADE SHORT 20x</b></div>
+          </div>
+        </div>
+
+        <div class="radar-card oracle">
+          <div class="card-header">
+            <span class="asset-tag">XAU/USD</span>
+            <span class="oracle-badge">Arbitrum Latency</span>
+            <span class="profit-tag">+$0.40 SPREAD</span>
+          </div>
+          <div class="card-body">
+            <div class="stat-line">L1 vs Oracle Lag: <b>1,240 ms</b></div>
+            <div class="stat-line highlight-green">🎯 Action: <b>FRONT-RUN ARBITRAGE FILLED</b></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Bottom Tactical Control Deck -->
+    <footer class="tactical-deck">
+      <button id="btnAutopilot" class="hud-btn btn-auto">
+        <span class="btn-icon">🤖</span>
+        <span id="btnAutoText">TOGGLE AUTOPILOT</span>
+      </button>
+      <button id="btnForceScan" class="hud-btn btn-scan">
+        <span class="btn-icon">⚡</span>
+        <span>FORCE SCAN</span>
+      </button>
+      <button id="btnEmergencyLiq" class="hud-btn btn-panic">
+        <span class="btn-icon">🛑</span>
+        <span>PANIC LIQUIDATE</span>
+      </button>
+    </footer>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

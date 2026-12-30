@@ -63,7 +63,9 @@ def test_phase5_cockpit_suite():
     assert "Virtual Balance:" in payload["text"]
     assert "$100.00 USD" in payload["text"]
     assert "reply_markup" in payload
-    assert len(payload["reply_markup"]["inline_keyboard"]) == 2
+    # Now includes WebApp button row as row 1
+    assert len(payload["reply_markup"]["inline_keyboard"]) >= 2
+    assert any("web_app" in btn for row in payload["reply_markup"]["inline_keyboard"] for btn in row)
     print("      Master Pinned Card payload generated with inline controls [PASS]")
 
     # 3. TRAPPED WHALE RECTIFICATION & FADE INVERSION

@@ -104,8 +104,16 @@ class CockpitBotDaemon:
         text += f"<i>Live Sync: {time.strftime('%H:%M:%S UTC')} | In-Place Editing (No Spam)</i>"
 
         auto_btn_label = "🤖 حالت اتوپایلوت: روشن" if self.runtime.autopilot else "🤖 حالت اتوپایلوت: خاموش"
+        
+        # Railway public domain / custom WebApp URL
+        railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+        webapp_url = os.getenv("WEBAPP_URL", "").strip() or (f"https://{railway_domain}/app" if railway_domain else "http://localhost:8080/app")
+
         reply_markup = {
             "inline_keyboard": [
+                [
+                    {"text": "🌐 باز کردن مینی‌اپ داشبورد / OPEN HUD", "web_app": {"url": webapp_url}},
+                ],
                 [
                     {"text": auto_btn_label, "callback_data": "cp_toggle_auto"},
                     {"text": "📊 گزارش لجر و PnL", "callback_data": "cp_ledger_pnl"},
@@ -231,6 +239,25 @@ class CockpitBotDaemon:
         if text.startswith("/start") or text.startswith("/cockpit"):
             # Reset master card to spawn fresh pinned dashboard
             self.master_card_msg_id = None
+        elif text.startswith("/app") or text.startswith("/hud"):
+            railway_domain = os.getenv("RAILWAY_PUBLIC_DOMAIN", "").strip()
+            webapp_url = os.getenv("WEBAPP_URL", "").strip() or (f"https://{railway_domain}/app" if railway_domain else "http://localhost:8080/app")
+            reply_markup = {
+                "inline_keyboard": [
+                    [{"text": "🌐 ورود به کاکپیت مینی‌اپ KAIROS HUD", "web_app": {"url": webapp_url}}]
+                ]
+            }
+            url = f"https://api.telegram.org/bot{self.bot_token}/sendMessage"
+            payload = {
+                "chat_id": chat_id,
+                "text": "🏛️ <b>KAIROS-SOLO // TELEGRAM MINI APP (TMA) HUD</b>\nلمس دکمه زیر برای باز کردن کاکپیت زنده و گرافیکی:",
+                "parse_mode": "HTML",
+                "reply_markup": reply_markup,
+            }
+            try:
+                await session.post(url, json=payload, timeout=aiohttp.ClientTimeout(total=4))
+            except Exception:
+                pass
         elif text.startswith("/autopilot"):
             auto = self.runtime.toggle_autopilot()
             await self._reply_text(session, chat_id, f"⚙️ حالت اتوپایلوت: <b>{'روشن (خودکار)' if auto else 'خاموش (با تأیید)'}</b>")

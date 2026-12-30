@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-KAIROS-SOLO v1.1.0-SOVEREIGN LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
+KAIROS-SOLO v1.2.0-HUD LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
 Cloud-native entrypoint for Railway PaaS:
 1. Runs railway_preflight self-check.
 2. Initializes the unified Sovereign Live Runtime with Multi-RPC failover.
-3. Launches MaironCode Cockpit Daemon & Automated Nightly Dossier Dispatcher.
+3. Launches Embedded Telegram Mini App (TMA) Web Server.
+4. Launches MaironCode Cockpit Daemon & Automated Nightly Dossier Dispatcher.
 """
 
 import asyncio
@@ -19,6 +20,7 @@ from src.core.solo_runtime import SoloLiveRuntime
 from src.core.resilience import RpcCircuitBreaker, MemoryBoundedGuard
 from src.telegram.cockpit_bot import CockpitBotDaemon
 from src.reporting.daily_dossier import DailyDossierDispatcher
+from src.web.server import TmaWebServer
 from src.ingestion.hyperliquid_feed import HyperliquidFeed
 from src.ingestion.gains_feed import GainsFeed
 from src.ingestion.cabal_tracker import CabalTracker
@@ -52,7 +54,7 @@ async def supervised_task(coro_fn, name: str):
 
 async def main():
     print("\n" + "=" * 78)
-    print("   🏛️ KAIROS-SOLO v1.1.0-SOVEREIGN // RAILWAY CLOUD-NATIVE SOVEREIGN COCKPIT")
+    print("   🏛️ KAIROS-SOLO v1.2.0-HUD // RAILWAY CLOUD-NATIVE SOVEREIGN COCKPIT")
     print("   ZERO-DEVOPS PaaS DEPLOYMENT | MULTI-RPC FAILOVER | IN-PLACE DASHBOARD")
     print("=" * 78)
 
@@ -79,6 +81,15 @@ async def main():
         tracker=runtime.tracker,
     )
 
+    # 4B. Embedded Telegram Mini App Web Server (Railway PaaS integration)
+    port = int(os.getenv("PORT", "8080"))
+    web_server = TmaWebServer(
+        runtime=runtime,
+        commander_chat_id=COMMANDER_ID,
+        host="0.0.0.0",
+        port=port,
+    )
+
     # 5. Feeds
     async def on_hl_trade(data: dict):
         pass
@@ -97,6 +108,7 @@ async def main():
 
     # 6. Supervised Concurrent Execution
     await asyncio.gather(
+        supervised_task(web_server.start, "TMA-Embedded-Web-Server"),
         supervised_task(bot_daemon.start, "MaironCode-Cockpit-Daemon"),
         supervised_task(dossier_dispatcher.start, "Nightly-Dossier-Dispatcher"),
         supervised_task(hl_feed.start, "Hyperliquid-L1-Feed"),
