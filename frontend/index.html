@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>Smart Money & Trader Radar</title>
+  <link rel="stylesheet" href="/static/style.css">
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+  <div class="terminal-container">
+    <!-- HEADER -->
+    <header class="terminal-header">
+      <div class="header-top">
+        <span class="pulse-indicator"></span>
+        <span class="system-title">RADAR // COCKPIT v2.4</span>
+        <span class="network-badge" id="network-status">RPC: ARB-ONE [SYNC]</span>
+      </div>
+      <div class="header-sub">
+        <span id="vip-status-badge" class="badge-free">TIER: FREE PREVIEW</span>
+        <span id="active-whales-count" class="meta-metric">SURVEILLANCE: 10 ASSETS ACTIVE</span>
+      </div>
+    </header>
+
+    <!-- ASSET SELECTOR MATRIX -->
+    <nav class="asset-selector" id="asset-selector">
+      <button class="asset-btn active" data-asset="ALL">ALL</button>
+      <button class="asset-btn" data-asset="BTC">BTC</button>
+      <button class="asset-btn" data-asset="ETH">ETH</button>
+      <button class="asset-btn" data-asset="BNB">BNB</button>
+      <button class="asset-btn" data-asset="SOL">SOL</button>
+      <button class="asset-btn" data-asset="XAUUSD">XAU</button>
+      <button class="asset-btn" data-asset="US100">US100</button>
+      <button class="asset-btn" data-asset="US30">US30</button>
+      <button class="asset-btn" data-asset="EURUSD">EUR</button>
+      <button class="asset-btn" data-asset="GBPUSD">GBP</button>
+      <button class="asset-btn" data-asset="USDCAD">CAD</button>
+    </nav>
+
+    <!-- SCREEN 1: LIVE SMART MONEY RADAR FEED -->
+    <section class="screen-section" id="screen-live-feed">
+      <div class="section-title-bar">
+        <span class="section-tag">// SCREEN 01</span>
+        <span class="section-title">LIVE SMART MONEY RADAR FEED</span>
+        <span class="live-blink">● LIVE</span>
+      </div>
+      <div class="cards-container" id="feed-container">
+        <!-- Live Trade Cards injected dynamically -->
+      </div>
+    </section>
+
+    <!-- SCREEN 2: CONVERGENCE CONSENSUS ENGINE -->
+    <section class="screen-section" id="screen-convergence">
+      <div class="section-title-bar">
+        <span class="section-tag">// SCREEN 02</span>
+        <span class="section-title">REAL-TIME CONVERGENCE CONSENSUS</span>
+        <span class="engine-badge" id="conv-badge">SCANNING</span>
+      </div>
+      <div class="convergence-card" id="convergence-card">
+        <div class="conv-header">
+          <span class="conv-asset" id="conv-asset">MONITORING 10 DOMAINS</span>
+          <span class="conv-status" id="conv-status">[!] SCANNING NETWORK // 10 ASSETS ACTIVE</span>
+        </div>
+        <div class="conv-metrics">
+          <div class="conv-metric-box">
+            <span class="metric-label">TOTAL DEPLOYED</span>
+            <span class="metric-val" id="conv-deployed">$0 USD</span>
+          </div>
+          <div class="conv-metric-box">
+            <span class="metric-label">CONSENSUS ENTRY</span>
+            <span class="metric-val" id="conv-entry">$0.00</span>
+          </div>
+          <div class="conv-metric-box">
+            <span class="metric-label">HISTORICAL HIT RATE</span>
+            <span class="metric-val highlight" id="conv-hitrate">84.2%</span>
+          </div>
+        </div>
+        <div class="conv-table-container">
+          <table class="brutalist-table">
+            <thead>
+              <tr>
+                <th>WHALE WALLET</th>
+                <th>POSITION</th>
+                <th>LEVERAGE</th>
+                <th>TIME</th>
+              </tr>
+            </thead>
+            <tbody id="conv-table-body">
+              <tr>
+                <td colspan="4" class="empty-cell">Awaiting 2+ simultaneous whale convergence...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 3: INSTITUTIONAL TRAP RADAR (LIQUIDATION SQUEEZE) -->
+    <section class="screen-section" id="screen-trap-radar">
+      <div class="section-title-bar">
+        <span class="section-tag">// SCREEN 03</span>
+        <span class="section-title">INSTITUTIONAL TRAP RADAR [LIQUIDATION SQUEEZE]</span>
+        <span class="live-blink warning">HUNT ACTIVE</span>
+      </div>
+      <div class="traps-container" id="traps-container">
+        <!-- Trap Cards injected dynamically -->
+      </div>
+    </section>
+
+    <!-- SCREEN 4: NET CAPITAL POSTURE & INSTITUTIONAL BIAS -->
+    <section class="screen-section" id="screen-market-bias">
+      <div class="section-title-bar">
+        <span class="section-tag">// SCREEN 04</span>
+        <span class="section-title">NET CAPITAL POSTURE & INSTITUTIONAL BIAS</span>
+        <span class="engine-badge" id="bias-symbol-badge">ALL ASSETS</span>
+      </div>
+      <div class="bias-cockpit-card">
+        <!-- Split Long/Short Capital Bar -->
+        <div class="split-bias-bar">
+          <div class="bias-segment long-segment" id="bias-long-bar" style="width: 48%;">
+            <span class="bias-seg-label" id="bias-long-text">LONG: 48% ($1.98B)</span>
+          </div>
+          <div class="bias-segment short-segment" id="bias-short-bar" style="width: 52%;">
+            <span class="bias-seg-label" id="bias-short-text">SHORT: 52% ($2.12B)</span>
+          </div>
+        </div>
+
+        <div class="bias-telemetry-grid">
+          <div class="bias-cell">
+            <span class="bias-cell-label">ACTIVE SELECTION</span>
+            <span class="bias-cell-value" id="bias-active-asset">ALL 10 ASSETS</span>
+          </div>
+          <div class="bias-cell">
+            <span class="bias-cell-label">INSTITUTIONAL POSTURE</span>
+            <span class="bias-cell-value highlight" id="bias-posture-val">BALANCED MACRO ROTATION</span>
+          </div>
+          <div class="bias-cell">
+            <span class="bias-cell-label">TOTAL NET NOTIONAL</span>
+            <span class="bias-cell-value" id="bias-notional-val">$4.10B</span>
+          </div>
+          <div class="bias-cell">
+            <span class="bias-cell-label">24H CONVERGENCE COUNT</span>
+            <span class="bias-cell-value" id="bias-conv-count">14 CONSENSUS TRIGGERS</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SCREEN 5: TACTICAL QUANT COPILOT [AI QUERY WIDGET] -->
+    <section class="screen-section" id="screen-ai-copilot">
+      <div class="section-title-bar">
+        <span class="section-tag">// AI COPILOT</span>
+        <span class="section-title">TACTICAL QUANT AI // ZERO-HALLUCINATION TRUTH</span>
+        <span class="engine-badge highlight">LLM + TELEMETRY</span>
+      </div>
+      <div class="ai-widget-card">
+        <div class="ai-quick-bar">
+          <button class="ai-quick-btn" data-query="وضعیت طلا و نهنگ‌های فعال رو تحلیل کن">GOLD READOUT</button>
+          <button class="ai-quick-btn" data-query="بحرانی‌ترین تله‌های لیکوییدیشن کجاست؟">HUNT TRAPS</button>
+          <button class="ai-quick-btn" data-query="سنتیمنت کلان و بایاس لانگ/شورت بیت‌کوین چیه؟">BTC BIAS</button>
+          <button class="ai-quick-btn" data-query="0x4a129d2b2fae5d038e29a993e3dc5f52479e0000">WHALE PROFILE</button>
+        </div>
+        <div class="ai-input-group">
+          <input type="text" id="ai-user-query" placeholder="Ask Tactical Copilot (Persian / English)..." class="brutalist-input">
+          <button id="ai-submit-btn" class="brutalist-btn-accent">QUERY AI</button>
+        </div>
+        <div id="ai-response-box" class="ai-response-container hidden">
+          <div class="ai-response-header">
+            <span>[RADAR_AI_READOUT]</span>
+            <span id="ai-mode-badge" class="ai-mode-tag">TELEMETRY_GROUNDED</span>
+          </div>
+          <pre id="ai-response-text" class="ai-response-content"></pre>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIP UPGRADE MODAL -->
+    <div id="vip-modal" class="modal-overlay hidden">
+      <div class="modal-box">
+        <div class="modal-header">
+          <span class="modal-title">UPGRADE // VIP LIFETIME CLEARANCE</span>
+          <button id="modal-close" class="modal-close-btn">&times;</button>
+        </div>
+        <div class="modal-body">
+          <p class="modal-desc">Real-time wallet unmasking, instant convergence telegram ping, and 0-block liquidation alerts.</p>
+          <div class="price-banner">35.00 USDT (Arbitrum One)</div>
+          
+          <div id="invoice-details" class="invoice-box hidden">
+            <div class="invoice-row">
+              <span class="inv-label">EXACT DEPOSIT AMOUNT:</span>
+              <span class="inv-val highlight" id="inv-amount">35.000000 USDT</span>
+            </div>
+            <div class="invoice-row">
+              <span class="inv-label">ARBITRUM TREASURY:</span>
+              <span class="inv-val mono small" id="inv-address">0x...</span>
+            </div>
+            <div class="invoice-input-group">
+              <input type="text" id="tx-hash-input" placeholder="Paste 0x... Tx Hash" class="brutalist-input">
+              <button id="verify-btn" class="brutalist-btn-accent">VERIFY ON-CHAIN</button>
+            </div>
+            <div id="verify-status" class="verify-status-msg"></div>
+          </div>
+
+          <button id="generate-invoice-btn" class="brutalist-btn">GENERATE INVOICE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- VIP FLOATING BANNER -->
+    <div id="floating-vip-bar" class="floating-cta">
+      <span>TIER: FREE PREVIEW [DATA MASKED]</span>
+      <button id="open-vip-btn" class="vip-cta-btn">UPGRADE TO VIP</button>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

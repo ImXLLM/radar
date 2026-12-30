@@ -1,0 +1,24 @@
+version: "3.8"
+
+services:
+  radar_app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: smart_money_radar
+    restart: always
+    env_file:
+      - .env
+    environment:
+      - PORT=8000
+      - SQLITE_DB_PATH=/app/data/radar.db
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "8000:8000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/api/v1/radar/bias?asset=ALL"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
