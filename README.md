@@ -1,4 +1,4 @@
-# 🏛️ KAIROS-DEZHBAN // Sovereign 3D Citadel Siege (`v2.0.0-DEZHBAN`)
+# 🏛️ KAIROS-DEZHBAN // Sovereign 3D Citadel Siege (`v2.0.1-HOTFIX`)
 
 [![Deploy on Railway](https://railway.app/button.svg)](https://railway.app/new/template?template=https%3A%2F%2Fgithub.com%2FImXLLM%2Fradar)
 

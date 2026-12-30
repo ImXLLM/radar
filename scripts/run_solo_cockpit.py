@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-KAIROS-DEZHBAN v2.0.0-DEZHBAN LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
+KAIROS-DEZHBAN v2.0.1-HOTFIX LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
 Cloud-native entrypoint for Railway PaaS:
 1. Runs railway_preflight self-check.
 2. Initializes the unified Sovereign Live Runtime with Multi-RPC failover.
@@ -55,7 +55,7 @@ async def supervised_task(coro_fn, name: str):
 
 async def main():
     print("\n" + "=" * 78)
-    print("   🏛️ KAIROS-DEZHBAN v2.0.0-DEZHBAN // 3D CITADEL SIEGE SOVEREIGN RUNTIME")
+    print("   🏛️ KAIROS-DEZHBAN v2.0.1-HOTFIX // 3D CITADEL SIEGE SOVEREIGN RUNTIME")
     print("   ZERO-DEVOPS PaaS DEPLOYMENT | MULTI-RPC FAILOVER | IN-PLACE DASHBOARD")
     print("=" * 78)
 

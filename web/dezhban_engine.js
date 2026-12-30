@@ -7,7 +7,7 @@
  * Zero external 3D asset downloads (Pure Three.js Procedural Geometry).
  */
 
-import * as THREE from './three.min.js';
+const THREE = window.THREE;
 
 export class DezhbanWorldEngine {
   constructor(canvas) {

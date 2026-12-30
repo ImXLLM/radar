@@ -9,7 +9,7 @@
  * - Oracle Caravans: Rapid stealth supply wagons ambushed by rogue scouts.
  */
 
-import * as THREE from './three.min.js';
+const THREE = window.THREE;
 
 export class SiegeController {
   constructor(worldEngine, onEntityTapCallback) {

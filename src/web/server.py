@@ -8,6 +8,7 @@ High-performance aiohttp.web server serving the embedded Telegram Mini App (TMA)
 """
 
 from __future__ import annotations
+import asyncio
 import os
 import json
 import logging

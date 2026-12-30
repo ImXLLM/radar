@@ -6,6 +6,13 @@
   <title>دژبان // محاصره نهنگ‌ها — KAIROS-DEZHBAN</title>
   <!-- Telegram WebApp SDK -->
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Standalone Canonical Three.js r128 (CDN + local fallback) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script>
+    if (!window.THREE) {
+      document.write('<script src="/static/three.min.js"><\\/script>');
+    }
+  </script>
   <style>
     * {
       box-sizing: border-box;
