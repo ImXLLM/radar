@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-KAIROS-SOLO v1.0.0-RC1 LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
+KAIROS-SOLO v1.1.0-SOVEREIGN LIVE RUNTIME ENTRYPOINT (scripts/run_solo_cockpit.py)
 Cloud-native entrypoint for Railway PaaS:
 1. Runs railway_preflight self-check.
 2. Initializes the unified Sovereign Live Runtime with Multi-RPC failover.
@@ -52,7 +52,7 @@ async def supervised_task(coro_fn, name: str):
 
 async def main():
     print("\n" + "=" * 78)
-    print("   🏛️ KAIROS-SOLO v1.0.0-RC1 // RAILWAY CLOUD-NATIVE SOVEREIGN COCKPIT")
+    print("   🏛️ KAIROS-SOLO v1.1.0-SOVEREIGN // RAILWAY CLOUD-NATIVE SOVEREIGN COCKPIT")
     print("   ZERO-DEVOPS PaaS DEPLOYMENT | MULTI-RPC FAILOVER | IN-PLACE DASHBOARD")
     print("=" * 78)
 
