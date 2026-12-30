@@ -12,7 +12,8 @@ def test_mini_app_server_boot_and_routes(tmp_path):
     server = TmaWebServer(runtime=runtime, commander_chat_id="987654321", host="127.0.0.1", port=18080)
 
     async def run_test():
-        await server.start()
+        task = asyncio.create_task(server.start())
+        await asyncio.sleep(0.1)  # Allow server to bind
         try:
             async with aiohttp.ClientSession() as session:
                 # Test GET /
@@ -27,6 +28,7 @@ def test_mini_app_server_boot_and_routes(tmp_path):
                     assert resp.status == 200
         finally:
             await server.stop()
+            task.cancel()
 
     asyncio.run(run_test())
 
@@ -37,7 +39,8 @@ def test_mini_app_hud_state_serialization():
     server = TmaWebServer(runtime=runtime, commander_chat_id="987654321", host="127.0.0.1", port=18081)
 
     async def run_test():
-        await server.start()
+        task = asyncio.create_task(server.start())
+        await asyncio.sleep(0.1)
         try:
             async with aiohttp.ClientSession() as session:
                 async with session.get("http://127.0.0.1:18081/api/v1/hud/state") as resp:
@@ -50,6 +53,7 @@ def test_mini_app_hud_state_serialization():
                     assert "recent_whale_prints" in data
         finally:
             await server.stop()
+            task.cancel()
 
     asyncio.run(run_test())
 
@@ -61,7 +65,8 @@ def test_mini_app_commander_auth_guard():
     server = TmaWebServer(runtime=runtime, commander_chat_id=commander_id, host="127.0.0.1", port=18082)
 
     async def run_test():
-        await server.start()
+        task = asyncio.create_task(server.start())
+        await asyncio.sleep(0.1)
         try:
             async with aiohttp.ClientSession() as session:
                 # 1. Unauthorized request without header -> 403 Forbidden
@@ -85,6 +90,7 @@ def test_mini_app_commander_auth_guard():
                     assert body["autopilot"] is True
         finally:
             await server.stop()
+            task.cancel()
 
     asyncio.run(run_test())
 
@@ -95,7 +101,8 @@ def test_mini_app_static_asset_delivery():
     server = TmaWebServer(runtime=runtime, commander_chat_id="987654321", host="127.0.0.1", port=18083)
 
     async def run_test():
-        await server.start()
+        task = asyncio.create_task(server.start())
+        await asyncio.sleep(0.1)
         try:
             async with aiohttp.ClientSession() as session:
                 # GET /static/style.css
@@ -113,5 +120,6 @@ def test_mini_app_static_asset_delivery():
                     assert "Telegram.WebApp" in js
         finally:
             await server.stop()
+            task.cancel()
 
     asyncio.run(run_test())

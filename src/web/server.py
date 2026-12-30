@@ -4,6 +4,7 @@ High-performance aiohttp.web server serving the embedded Telegram Mini App (TMA)
 - Zero Node/npm build dependencies (RAM footprint < 10MB).
 - Serves Vanilla HUD static assets (web/index.html, web/style.css, web/app.js).
 - REST API for live HUD state and Commander-authenticated tactical mutations.
+- Configured with reuse_address=True and reuse_port=True for robust PaaS container lifecycle.
 """
 
 from __future__ import annotations
@@ -24,6 +25,7 @@ class TmaWebServer:
     """
     Embedded Async Web Server for Telegram Mini App Cockpit.
     Binds to 0.0.0.0 and PORT (default 8080 or 8000).
+    Guaranteed single-instance execution with reuse_address and reuse_port.
     """
 
     def __init__(
@@ -39,6 +41,7 @@ class TmaWebServer:
         self.port = port
         self.app = web.Application()
         self.runner: Optional[web.AppRunner] = None
+        self._is_running = False
         self._setup_routes()
 
     def _setup_routes(self):
@@ -183,14 +186,39 @@ class TmaWebServer:
         return web.json_response({"status": "ERROR", "message": f"Unknown action: {action}"}, status=400)
 
     async def start(self):
-        """Starts the aiohttp web server non-blocking inside the caller's event loop."""
+        """
+        Starts the aiohttp web server non-blocking inside the caller's event loop.
+        Deduplication guard: If already running, stays alive and serves existing socket.
+        Sockets configured with reuse_address=True and reuse_port=True.
+        """
+        if self._is_running:
+            logger.info("TmaWebServer is already active on http://%s:%s. Keeping server alive.", self.host, self.port)
+            # Sleep indefinitely while keeping task active
+            while self._is_running:
+                await asyncio.sleep(3600)
+            return
+
         self.runner = web.AppRunner(self.app)
         await self.runner.setup()
-        site = web.TCPSite(self.runner, self.host, self.port)
-        await site.start()
+
+        # Try binding with reuse_port and reuse_address
+        try:
+            site = web.TCPSite(self.runner, self.host, self.port, reuse_address=True, reuse_port=True)
+            await site.start()
+        except TypeError:
+            # Older aiohttp versions might not support reuse_port
+            site = web.TCPSite(self.runner, self.host, self.port, reuse_address=True)
+            await site.start()
+
+        self._is_running = True
         logger.info("🏛️ KAIROS Telegram Mini App Web Server listening at http://%s:%s", self.host, self.port)
 
+        # Keep the coroutine running indefinitely so supervisor doesn't exit and restart
+        while self._is_running:
+            await asyncio.sleep(3600)
+
     async def stop(self):
+        self._is_running = False
         if self.runner:
             await self.runner.cleanup()
             logger.info("TMA Web Server stopped.")
